@@ -100,6 +100,7 @@ async function handleAuth(event){
 }
 async function refreshUser(){
   const {data}=await client.auth.getUser();currentUser=data.user||null;
+  if(currentUser){await client.from("profiles").upsert({id:currentUser.id,display_name:currentUser.user_metadata?.display_name||null},{onConflict:"id"});}
   $("#loginButton").textContent=currentUser?"Minha conta":"Entrar";
   $("#authForm").hidden=!!currentUser;$("#authSwitch").hidden=!!currentUser;
   $("#logoutButton").hidden=!currentUser;
