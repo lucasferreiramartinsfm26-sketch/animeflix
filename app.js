@@ -33,7 +33,7 @@ function render(){
     const cover=a.cover_url;
     const art=cover?'<img class="poster-image" src="'+escapeAttr(cover)+'" alt="Capa de '+title+'" loading="lazy">':'<span>'+escapeHtml((a.symbol||a.title?.[0]||"A"))+'</span>';
     const favorite=favoriteIds.has(id);
-    return '<article class="anime-card"><div class="poster" style="--c1:#47306f;--c2:#35a99f">'+art+'</div><div class="card-body"><span class="card-meta">'+category.toUpperCase()+' · '+year+'</span><h3>'+title+'</h3><p>'+description+'</p><div class="card-actions"><button class="details-button" data-details="'+escapeAttr(id)+'">Ver detalhes</button>'+(currentUser?'<button class="favorite-button '+(favorite?'is-favorite':'')+'" data-favorite="'+escapeAttr(id)+'" aria-label="'+(favorite?'Remover dos':'Adicionar aos')+' favoritos">'+(favorite?'♥':'♡')+'</button>':'')+'</div></div></article>';
+    return '<article class="anime-card"><div class="poster" style="--c1:#47306f;--c2:#35a99f">'+art+'</div><div class="card-body"><span class="card-meta">'+category.toUpperCase()+' · '+year+'</span><h3>'+title+'</h3><p>'+description+'</p><div class="card-actions"><button class="details-button" data-details="'+escapeAttr(id)+'">Ver detalhes</button>'+(currentUser&&/^[0-9a-f-]{36}$/i.test(String(id))?'<button class="favorite-button '+(favorite?'is-favorite':'')+'" data-favorite="'+escapeAttr(id)+'" aria-label="'+(favorite?'Remover dos':'Adicionar aos')+' favoritos">'+(favorite?'♥':'♡')+'</button>':'')+'</div></div></article>';
   }).join("");
   grid.querySelectorAll("[data-details]").forEach(b=>b.addEventListener("click",()=>showDetails(b.dataset.details)));
   grid.querySelectorAll("[data-favorite]").forEach(b=>b.addEventListener("click",()=>toggleFavorite(b.dataset.favorite)));
