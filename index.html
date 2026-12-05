@@ -10,7 +10,7 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#" aria-label="AnimeFlix início"><span class="brand-mark">A</span>Anime<span>Flix</span></a>
+    <a class="brand" href="#inicio" aria-label="AnimeFlix início"><span class="brand-mark">A</span>Anime<span>Flix</span></a>
     <nav aria-label="Navegação principal"><a href="#inicio">Início</a><a href="#catalogo">Catálogo</a><a href="#sobre">Sobre</a></nav>
     <button class="profile" id="loginButton">Entrar</button>
   </header>
@@ -25,16 +25,29 @@
       <div class="hero-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="hero-symbol">ア</div><span class="spark spark-one">✦</span><span class="spark spark-two">✧</span></div>
     </section>
     <section class="catalog section" id="catalogo">
-      <div class="section-heading"><div><p class="eyebrow">ESCOLHA SUA PRÓXIMA HISTÓRIA</p><h2>Explorar animes</h2></div><span class="catalog-count" id="resultCount">6 títulos</span></div>
+      <div class="section-heading"><div><p class="eyebrow">ESCOLHA SUA PRÓXIMA HISTÓRIA</p><h2>Explorar animes</h2></div><span class="catalog-count" id="resultCount">Carregando...</span></div>
       <div class="toolbar"><label class="search-box"><span>⌕</span><input id="searchInput" type="search" placeholder="Buscar anime..." aria-label="Buscar anime"></label><select id="genreFilter" aria-label="Filtrar por gênero"><option value="">Todos os gêneros</option><option value="Aventura">Aventura</option><option value="Fantasia">Fantasia</option><option value="Ação">Ação</option><option value="Ficção científica">Ficção científica</option></select></div>
       <div class="anime-grid" id="animeGrid"></div>
       <p class="empty-state" id="emptyState" hidden>Nenhum título encontrado. Tente outra busca.</p>
     </section>
-    <section class="about section" id="sobre"><p class="eyebrow">ANIMEFLIX</p><h2>Seu próximo mundo favorito está esperando.</h2><p>Esta é a primeira versão do projeto. O catálogo inicial é demonstrativo; vídeos e conteúdos serão adicionados somente com autorização dos titulares ou por fontes licenciadas.</p></section>
+    <section class="about section" id="sobre"><p class="eyebrow">ANIMEFLIX</p><h2>Seu próximo mundo favorito está esperando.</h2><p>O catálogo demonstrativo será substituído por títulos adicionados com autorização dos titulares ou por fontes licenciadas. A plataforma não hospeda nem distribui episódios sem licença.</p></section>
   </main>
-  <footer><a class="brand" href="#"><span class="brand-mark">A</span>Anime<span>Flix</span></a><span>© <span id="year"></span> AnimeFlix</span></footer>
-  <dialog id="animeDialog"><button class="dialog-close" id="closeDialog" aria-label="Fechar">×</button><p class="eyebrow" id="dialogGenre"></p><h2 id="dialogTitle"></h2><p id="dialogDescription"></p><p class="dialog-note">Informações demonstrativas. Reprodução será habilitada quando houver uma fonte licenciada.</p></dialog>
-  <dialog id="loginDialog"><button class="dialog-close" id="closeLogin" aria-label="Fechar">×</button><p class="eyebrow">BEM-VINDO AO ANIMEFLIX</p><h2>Conta de usuário</h2><p>Cadastro e login serão ativados na próxima etapa, após conectar o Supabase.</p></dialog>
+  <footer><a class="brand" href="#inicio"><span class="brand-mark">A</span>Anime<span>Flix</span></a><span>© <span id="year"></span> AnimeFlix</span></footer>
+  <dialog id="animeDialog"><button class="dialog-close" id="closeDialog" aria-label="Fechar">×</button><p class="eyebrow" id="dialogGenre"></p><h2 id="dialogTitle"></h2><p id="dialogDescription"></p><p class="dialog-note">Reprodução será habilitada somente para conteúdo próprio ou licenciado.</p></dialog>
+  <dialog id="loginDialog">
+    <button class="dialog-close" id="closeLogin" aria-label="Fechar">×</button>
+    <p class="eyebrow">BEM-VINDO AO ANIMEFLIX</p><h2 id="authHeading">Entrar na sua conta</h2>
+    <form id="authForm" class="auth-form">
+      <label for="authName" id="nameLabel" hidden>Nome</label><input id="authName" type="text" placeholder="Seu nome" autocomplete="name" hidden>
+      <label for="authEmail">E-mail</label><input id="authEmail" type="email" placeholder="seu@email.com" autocomplete="email" required>
+      <label for="authPassword">Senha</label><input id="authPassword" type="password" placeholder="Mínimo de 6 caracteres" autocomplete="current-password" minlength="6" required>
+      <button class="primary-button auth-submit" id="authSubmit" type="submit">Entrar</button>
+    </form>
+    <p class="auth-switch" id="authSwitch">Ainda não tem conta? <button type="button" id="toggleAuth">Criar conta</button></p>
+    <p class="auth-message" id="authMessage" role="status"></p>
+    <button class="logout-button" id="logoutButton" hidden>Sair da conta</button>
+  </dialog>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js"></script>
 </body>
 </html>
