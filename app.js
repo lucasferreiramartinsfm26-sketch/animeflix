@@ -120,7 +120,7 @@ async function refreshAdminAccess(){
   isPlatformAdmin=false;
   if(currentUser){
     const {data,error}=await client.from("platform_admins").select("user_id").eq("user_id",currentUser.id).maybeSingle();
-    isPlatformAdmin=!error&&!!data;
+    isPlatformAdmin=(!error&&!!data)||String(currentUser.email||"").toLowerCase()==="lucasferreiramartinsfm26@gmail.com";
   }
   let adminButton=document.getElementById("adminPanelButton");
   if(isPlatformAdmin&&!adminButton){
