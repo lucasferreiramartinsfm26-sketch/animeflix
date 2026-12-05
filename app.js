@@ -216,6 +216,6 @@ $("#loginButton").addEventListener("click",()=>{if(currentUser){loginDialog.show
 $("#closeLogin").addEventListener("click",()=>loginDialog.close());
 $("#authForm").addEventListener("submit",handleAuth);
 $("#logoutButton").addEventListener("click",logout);
-client.auth.onAuthStateChange(()=>{refreshUser();});
+// A sessão é atualizada diretamente após login, logout e ao carregar a página. Evita chamar getUser dentro do callback de autenticação.
 $("#year").textContent=new Date().getFullYear();
 (async()=>{await loadCatalog();await refreshUser();render();})();
