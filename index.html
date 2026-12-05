@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b12">
+  <meta name="description" content="AnimeFlix — descubra e organize seus animes favoritos.">
+  <title>AnimeFlix</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="AnimeFlix início"><span class="brand-mark">A</span>Anime<span>Flix</span></a>
+    <nav aria-label="Navegação principal"><a href="#inicio">Início</a><a href="#catalogo">Catálogo</a><a href="#sobre">Sobre</a></nav>
+    <button class="profile" id="loginButton">Entrar</button>
+  </header>
+  <main>
+    <section class="hero" id="inicio">
+      <div class="hero-content">
+        <p class="eyebrow">SEU UNIVERSO DE ANIMES</p>
+        <h1>Uma nova aventura<br><span>começa aqui.</span></h1>
+        <p class="hero-copy">Descubra histórias, explore categorias e monte sua lista de favoritos.</p>
+        <a class="primary-button" href="#catalogo">Explorar catálogo</a>
+      </div>
+      <div class="hero-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="hero-symbol">ア</div><span class="spark spark-one">✦</span><span class="spark spark-two">✧</span></div>
+    </section>
+    <section class="catalog section" id="catalogo">
+      <div class="section-heading"><div><p class="eyebrow">ESCOLHA SUA PRÓXIMA HISTÓRIA</p><h2>Explorar animes</h2></div><span class="catalog-count" id="resultCount">6 títulos</span></div>
+      <div class="toolbar"><label class="search-box"><span>⌕</span><input id="searchInput" type="search" placeholder="Buscar anime..." aria-label="Buscar anime"></label><select id="genreFilter" aria-label="Filtrar por gênero"><option value="">Todos os gêneros</option><option value="Aventura">Aventura</option><option value="Fantasia">Fantasia</option><option value="Ação">Ação</option><option value="Ficção científica">Ficção científica</option></select></div>
+      <div class="anime-grid" id="animeGrid"></div>
+      <p class="empty-state" id="emptyState" hidden>Nenhum título encontrado. Tente outra busca.</p>
+    </section>
+    <section class="about section" id="sobre"><p class="eyebrow">ANIMEFLIX</p><h2>Seu próximo mundo favorito está esperando.</h2><p>Esta é a primeira versão do projeto. O catálogo inicial é demonstrativo; vídeos e conteúdos serão adicionados somente com autorização dos titulares ou por fontes licenciadas.</p></section>
+  </main>
+  <footer><a class="brand" href="#"><span class="brand-mark">A</span>Anime<span>Flix</span></a><span>© <span id="year"></span> AnimeFlix</span></footer>
+  <dialog id="animeDialog"><button class="dialog-close" id="closeDialog" aria-label="Fechar">×</button><p class="eyebrow" id="dialogGenre"></p><h2 id="dialogTitle"></h2><p id="dialogDescription"></p><p class="dialog-note">Informações demonstrativas. Reprodução será habilitada quando houver uma fonte licenciada.</p></dialog>
+  <dialog id="loginDialog"><button class="dialog-close" id="closeLogin" aria-label="Fechar">×</button><p class="eyebrow">BEM-VINDO AO ANIMEFLIX</p><h2>Conta de usuário</h2><p>Cadastro e login serão ativados na próxima etapa, após conectar o Supabase.</p></dialog>
+  <script src="app.js"></script>
+</body>
+</html>
