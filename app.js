@@ -16,6 +16,7 @@ let animeList = demoAnime;
 let currentUser = null;
 let favoriteIds = new Set();
 let authMode = "login";
+let isPlatformAdmin = false;
 
 const $ = (selector) => document.querySelector(selector);
 const grid=$("#animeGrid"), search=$("#searchInput"), filter=$("#genreFilter");
@@ -102,6 +103,7 @@ async function refreshUser(){
   const {data}=await client.auth.getUser();currentUser=data.user||null;
   if(currentUser){await client.from("profiles").upsert({id:currentUser.id,display_name:currentUser.user_metadata?.display_name||null},{onConflict:"id"});}
   $("#loginButton").textContent=currentUser?"Minha conta":"Entrar";
+  await refreshAdminAccess();
   $("#authForm").hidden=!!currentUser;$("#authSwitch").hidden=!!currentUser;
   $("#logoutButton").hidden=!currentUser;
   if(currentUser){$("#authHeading").textContent="Olá! Sua conta está conectada.";$("#authMessage").textContent=currentUser.email||"";}
@@ -113,6 +115,101 @@ async function logout(){
   currentUser=null;favoriteIds.clear();$("#authForm").hidden=false;$("#authSwitch").hidden=false;$("#authMessage").textContent="Você saiu da sua conta.";
   await refreshUser();
 }
+
+async function refreshAdminAccess(){
+  isPlatformAdmin=false;
+  if(currentUser){
+    const {data,error}=await client.from("platform_admins").select("user_id").eq("user_id",currentUser.id).maybeSingle();
+    isPlatformAdmin=!error&&!!data;
+  }
+  let adminButton=document.getElementById("adminPanelButton");
+  if(isPlatformAdmin&&!adminButton){
+    adminButton=document.createElement("button");
+    adminButton.id="adminPanelButton";adminButton.className="profile admin-profile";
+    adminButton.textContent="Painel admin";
+    document.querySelector(".topbar").insertBefore(adminButton,document.querySelector(".topbar nav"));
+    adminButton.addEventListener("click",openAdminPanel);
+  }else if(!isPlatformAdmin&&adminButton){adminButton.remove();}
+}
+function openAdminPanel(){
+  let panel=document.getElementById("adminDialog");
+  if(!panel){
+    panel=document.createElement("dialog");panel.id="adminDialog";
+    panel.innerHTML=`
+      <button class="dialog-close" id="closeAdmin" aria-label="Fechar">×</button>
+      <p class="eyebrow">ÁREA RESTRITA</p><h2>Painel administrativo</h2>
+      <p>Cadastre somente títulos e episódios que você tenha autorização para disponibilizar.</p>
+      <form id="animeAdminForm" class="auth-form">
+        <label for="adminAnimeTitle">Nome do anime</label><input id="adminAnimeTitle" required maxlength="160">
+        <label for="adminAnimeSynopsis">Sinopse</label><textarea id="adminAnimeSynopsis" rows="3"></textarea>
+        <label for="adminAnimeCover">URL da capa (opcional)</label><input id="adminAnimeCover" type="url" placeholder="https://...">
+        <label for="adminAnimeGenres">Gêneros (separe por vírgula)</label><input id="adminAnimeGenres" placeholder="Ação, Fantasia">
+        <label for="adminAnimeYear">Ano</label><input id="adminAnimeYear" type="number" min="1900" max="2100">
+        <label for="adminAnimeStatus">Situação</label><select id="adminAnimeStatus"><option value="ongoing">Em lançamento</option><option value="completed">Concluído</option><option value="upcoming">Em breve</option></select>
+        <label class="admin-check"><input id="adminAnimePublish" type="checkbox"> Publicar no catálogo imediatamente</label>
+        <button class="primary-button auth-submit" type="submit" id="adminAnimeSubmit">Salvar anime</button>
+      </form>
+      <p class="auth-message" id="adminMessage" role="status"></p>
+      <hr class="admin-divider">
+      <h3>Adicionar episódio</h3>
+      <form id="episodeAdminForm" class="auth-form">
+        <label for="adminEpisodeAnime">Anime</label><select id="adminEpisodeAnime" required></select>
+        <label for="adminEpisodeSeason">Temporada</label><input id="adminEpisodeSeason" type="number" min="1" value="1" required>
+        <label for="adminEpisodeNumber">Número do episódio</label><input id="adminEpisodeNumber" type="number" min="1" required>
+        <label for="adminEpisodeTitle">Título do episódio</label><input id="adminEpisodeTitle" required>
+        <label for="adminEpisodeVideo">URL do vídeo licenciado (opcional)</label><input id="adminEpisodeVideo" type="url" placeholder="https://...">
+        <label class="admin-check"><input id="adminEpisodePublish" type="checkbox"> Publicar episódio</label>
+        <button class="primary-button auth-submit" type="submit">Salvar episódio</button>
+      </form>
+    `;
+    document.body.appendChild(panel);
+    document.getElementById("closeAdmin").addEventListener("click",()=>panel.close());
+    document.getElementById("animeAdminForm").addEventListener("submit",saveAdminAnime);
+    document.getElementById("episodeAdminForm").addEventListener("submit",saveAdminEpisode);
+  }
+  await fillAdminAnimeSelect();
+  panel.showModal();
+}
+async function fillAdminAnimeSelect(){
+  const select=document.getElementById("adminEpisodeAnime");if(!select)return;
+  const {data,error}=await client.from("anime").select("id,title").order("title");
+  select.innerHTML="";
+  if(error||!data?.length){select.innerHTML='<option value="">Cadastre um anime primeiro</option>';return;}
+  select.innerHTML=data.map(a=>'<option value="'+escapeAttr(a.id)+'">'+escapeHtml(a.title)+'</option>').join("");
+}
+async function saveAdminAnime(event){
+  event.preventDefault();
+  const message=document.getElementById("adminMessage");
+  const genres=document.getElementById("adminAnimeGenres").value.split(",").map(x=>x.trim()).filter(Boolean);
+  const payload={
+    title:document.getElementById("adminAnimeTitle").value.trim(),
+    synopsis:document.getElementById("adminAnimeSynopsis").value.trim()||null,
+    cover_url:document.getElementById("adminAnimeCover").value.trim()||null,
+    genres,release_year:Number(document.getElementById("adminAnimeYear").value)||null,
+    status:document.getElementById("adminAnimeStatus").value,
+    is_published:document.getElementById("adminAnimePublish").checked
+  };
+  const {error}=await client.from("anime").insert(payload);
+  if(error){message.textContent="Erro ao salvar: "+error.message;return;}
+  message.textContent="Anime cadastrado com sucesso!";
+  event.target.reset();await fillAdminAnimeSelect();await loadCatalog();render();
+}
+async function saveAdminEpisode(event){
+  event.preventDefault();
+  const message=document.getElementById("adminMessage");
+  const payload={
+    anime_id:document.getElementById("adminEpisodeAnime").value,
+    season_number:Number(document.getElementById("adminEpisodeSeason").value),
+    episode_number:Number(document.getElementById("adminEpisodeNumber").value),
+    title:document.getElementById("adminEpisodeTitle").value.trim(),
+    video_url:document.getElementById("adminEpisodeVideo").value.trim()||null,
+    is_published:document.getElementById("adminEpisodePublish").checked
+  };
+  const {error}=await client.from("episodes").insert(payload);
+  message.textContent=error?"Erro ao salvar episódio: "+error.message:"Episódio cadastrado com sucesso!";
+  if(!error)event.target.reset();
+}
+
 search.addEventListener("input",render);filter.addEventListener("change",render);
 $("#closeDialog").addEventListener("click",()=>detailsDialog.close());
 $("#loginButton").addEventListener("click",()=>{if(currentUser){loginDialog.showModal();$("#authForm").hidden=true;$("#authSwitch").hidden=true;$("#authHeading").textContent="Sua conta";$("#authMessage").textContent=currentUser.email||"";}else openAuth();});
