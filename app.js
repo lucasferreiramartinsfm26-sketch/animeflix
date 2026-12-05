@@ -70,7 +70,17 @@ async function toggleFavorite(animeId){
   if(exists)favoriteIds.delete(animeId);else favoriteIds.add(animeId);
   render();
 }
-function openAuth(){setAuthMode("login");$("#authMessage").textContent="";loginDialog.showModal();}
+function openAuth(){
+  setAuthMode("login");
+  $("#authMessage").textContent="";
+  try {
+    if (typeof loginDialog.showModal === "function") loginDialog.showModal();
+    else loginDialog.setAttribute("open","");
+  } catch (error) {
+    loginDialog.setAttribute("open","");
+    console.error("Falha ao abrir a janela de login:", error);
+  }
+}
 function setAuthMode(mode){
   authMode=mode;const signup=mode==="signup";
   $("#authHeading").textContent=signup?"Criar sua conta":"Entrar na sua conta";
@@ -212,7 +222,15 @@ async function saveAdminEpisode(event){
 
 search.addEventListener("input",render);filter.addEventListener("change",render);
 $("#closeDialog").addEventListener("click",()=>detailsDialog.close());
-$("#loginButton").addEventListener("click",()=>{if(currentUser){loginDialog.showModal();$("#authForm").hidden=true;$("#authSwitch").hidden=true;$("#authHeading").textContent="Sua conta";$("#authMessage").textContent=currentUser.email||"";}else openAuth();});
+$("#loginButton").addEventListener("click",(event)=>{
+  event.preventDefault();
+  if(currentUser){
+    $("#authForm").hidden=true;$("#authSwitch").hidden=true;
+    $("#authHeading").textContent="Sua conta";$("#authMessage").textContent=currentUser.email||"";
+    try { if(typeof loginDialog.showModal==="function") loginDialog.showModal(); else loginDialog.setAttribute("open",""); }
+    catch(error){ loginDialog.setAttribute("open",""); }
+  } else openAuth();
+});
 $("#closeLogin").addEventListener("click",()=>loginDialog.close());
 $("#authForm").addEventListener("submit",handleAuth);
 $("#logoutButton").addEventListener("click",logout);
