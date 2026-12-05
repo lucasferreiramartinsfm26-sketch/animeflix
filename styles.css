@@ -14,3 +14,4 @@
 #adminDialog h3{font:600 20px 'Space Grotesk'}
 .admin-profile{border-color:#35d6c077;color:#75e6d6}
 @media(max-width:760px){.admin-profile{font-size:11px;padding:7px 9px}.topbar{gap:8px}}
+\ndialog[open]{display:block;position:fixed;inset:0;margin:auto;max-height:90vh;overflow:auto}\n
