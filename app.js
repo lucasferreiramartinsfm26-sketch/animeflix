@@ -63,6 +63,9 @@ async function showDetails(id){
   const episodeList=$("#dialogEpisodes");
   episodeList.textContent="Carregando episódios...";
   detailsDialog.showModal();
+  let rightsBox=document.getElementById("dialogRights");
+  if(!rightsBox){rightsBox=document.createElement("section");rightsBox.id="dialogRights";rightsBox.className="dialog-note";episodeList.after(rightsBox);}
+  rightsBox.textContent="Consultando fonte e situação da licença...";
   if(!/^[0-9a-f-]{36}$/i.test(String(id))){
     episodeList.textContent="Este título demonstrativo ainda não possui episódios cadastrados.";
     return;
@@ -78,8 +81,7 @@ async function showDetails(id){
   }
   if(!data||!data.length){
     episodeList.textContent="Ainda não há episódios publicados para este anime.";
-    return;
-  }
+  } else {
   episodeList.innerHTML=data.map(ep=>{
     const label="Temporada "+ep.season_number+" · Episódio "+ep.episode_number;
     const title=escapeHtml(ep.title||"Sem título");
@@ -99,6 +101,13 @@ async function showDetails(id){
       player.scrollIntoView({behavior:"smooth",block:"nearest"});
     });
   });
+  }
+  const rights=await client.from("anime_rights_sources").select("source_name,source_url,rights_holder,territory,permission_evidence_url").eq("anime_id",id).eq("license_status","authorized");
+  if(rights.error||!rights.data?.length){
+    rightsBox.textContent="Fonte e licença ainda não verificadas para este título.";
+  }else{
+    rightsBox.innerHTML="<strong>Fontes autorizadas informadas</strong>"+rights.data.map(item=>'<p>'+escapeHtml(item.source_name)+' · '+escapeHtml(item.rights_holder||"Titular não informado")+' · '+escapeHtml(item.territory||"Território não informado")+'<br><a href="'+escapeAttr(item.source_url)+'" target="_blank" rel="noopener noreferrer">Abrir fonte</a>'+(item.permission_evidence_url?' · <a href="'+escapeAttr(item.permission_evidence_url)+'" target="_blank" rel="noopener noreferrer">Comprovante</a>':'')+'</p>').join("");
+  }
 }
 async function loadCatalog(){
   const {data,error}=await client.from("anime").select("id,title,synopsis,cover_url,banner_url,genres,release_year,status").eq("is_published",true).order("created_at",{ascending:false});
@@ -246,11 +255,26 @@ async function openAdminPanel(){
         <label class="admin-check"><input id="adminEpisodePublish" type="checkbox"> Publicar episódio</label>
         <button class="primary-button auth-submit" type="submit">Salvar episódio</button>
       </form>
+      <hr class="admin-divider">
+      <h3>Registrar fonte e licença</h3>
+      <p>Use somente autorização real do titular. Informar a fonte ou dar créditos não substitui uma licença.</p>
+      <form id="rightsAdminForm" class="auth-form">
+        <label for="rightsAnime">Anime</label><select id="rightsAnime" required></select>
+        <label for="rightsSourceName">Nome da fonte</label><input id="rightsSourceName" required maxlength="160" placeholder="Ex.: Canal oficial da distribuidora">
+        <label for="rightsSourceUrl">Link da fonte</label><input id="rightsSourceUrl" type="url" required placeholder="https://...">
+        <label for="rightsHolder">Titular dos direitos</label><input id="rightsHolder" maxlength="160" placeholder="Estúdio, distribuidora ou licenciante">
+        <label for="rightsStatus">Situação da licença</label><select id="rightsStatus"><option value="pending">Pendente de autorização</option><option value="authorized">Autorização obtida e comprovada</option><option value="denied">Não autorizado</option></select>
+        <label for="rightsEvidence">Link do contrato/autorização (obrigatório se autorizado)</label><input id="rightsEvidence" type="url" placeholder="https://...">
+        <label for="rightsTerritory">Território</label><input id="rightsTerritory" value="Brasil" maxlength="100">
+        <label for="rightsNotes">Observações</label><textarea id="rightsNotes" rows="2"></textarea>
+        <button class="primary-button auth-submit" type="submit">Salvar fonte e licença</button>
+      </form>
     `;
     document.body.appendChild(panel);
     document.getElementById("closeAdmin").addEventListener("click",()=>panel.close());
     document.getElementById("animeAdminForm").addEventListener("submit",saveAdminAnime);
     document.getElementById("episodeAdminForm").addEventListener("submit",saveAdminEpisode);
+    document.getElementById("rightsAdminForm").addEventListener("submit",saveAdminRightsSource);
   }
   await fillAdminAnimeSelect();
   panel.showModal();
@@ -261,6 +285,8 @@ async function fillAdminAnimeSelect(){
   select.innerHTML="";
   if(error||!data?.length){select.innerHTML='<option value="">Cadastre um anime primeiro</option>';return;}
   select.innerHTML=data.map(a=>'<option value="'+escapeAttr(a.id)+'">'+escapeHtml(a.title)+'</option>').join("");
+  const rightsSelect=document.getElementById("rightsAnime");
+  if(rightsSelect)rightsSelect.innerHTML=select.innerHTML;
 }
 async function saveAdminAnime(event){
   event.preventDefault();
@@ -278,6 +304,30 @@ async function saveAdminAnime(event){
   if(error){message.textContent="Erro ao salvar: "+error.message;return;}
   message.textContent="Anime cadastrado com sucesso!";
   event.target.reset();await fillAdminAnimeSelect();await loadCatalog();render();
+}
+async function saveAdminRightsSource(event){
+  event.preventDefault();
+  const status=document.getElementById("rightsStatus").value;
+  const evidence=document.getElementById("rightsEvidence").value.trim();
+  if(status==="authorized"&&!evidence){
+    alert("Para marcar como autorizado, informe o link do contrato ou da autorização do titular.");
+    return;
+  }
+  const payload={
+    anime_id:document.getElementById("rightsAnime").value,
+    source_name:document.getElementById("rightsSourceName").value.trim(),
+    source_url:document.getElementById("rightsSourceUrl").value.trim(),
+    rights_holder:document.getElementById("rightsHolder").value.trim()||null,
+    license_status:status,
+    permission_evidence_url:evidence||null,
+    territory:document.getElementById("rightsTerritory").value.trim()||"Brasil",
+    notes:document.getElementById("rightsNotes").value.trim()||null,
+    verified_at:status==="authorized"?new Date().toISOString():null
+  };
+  const {error}=await client.from("anime_rights_sources").upsert(payload,{onConflict:"anime_id,source_url"});
+  const message=document.getElementById("adminMessage");
+  message.textContent=error?"Erro ao salvar fonte/licença: "+error.message:"Fonte e situação da licença salvas.";
+  if(!error)event.target.reset();
 }
 async function saveAdminEpisode(event){
   event.preventDefault();
