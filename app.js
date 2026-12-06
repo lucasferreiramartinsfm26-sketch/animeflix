@@ -107,24 +107,38 @@ async function handleAuth(event){
       $("#loginButton").textContent="Minha conta";
     }
     $("#authMessage").textContent="Conta conectada com sucesso!";
-    await refreshUser();
-    if(!currentUser)throw new Error("A senha foi aceita, mas a sessão não ficou salva neste navegador. Não fechei a tela para evitar um falso login.");
+    if(!currentUser) {
+      await refreshUser();
+    } else {
+      updateAccountUI();
+      await refreshAdminAccess();
+      await loadFavorites();
+    }
+    if(!currentUser)throw new Error("O login foi aceito, mas o navegador não manteve a sessão. Tente novamente e, se persistir, envie esta mensagem.");
     setTimeout(()=>loginDialog.close(),700);
   }catch(error){$("#authMessage").textContent=error.message||"Não foi possível concluir. Confira os dados e tente novamente.";}
   finally{submit.disabled=false;submit.textContent=authMode==="signup"?"Criar conta":"Entrar";}
+}
+function updateAccountUI(){
+  $("#loginButton").textContent=currentUser?"Minha conta":"Entrar";
+  $("#authForm").hidden=!!currentUser;
+  $("#authSwitch").hidden=!!currentUser;
+  $("#logoutButton").hidden=!currentUser;
+  if(currentUser){
+    $("#authHeading").textContent="Olá! Sua conta está conectada.";
+    $("#authMessage").textContent=currentUser.email||"";
+  }
 }
 async function refreshUser(){
   const {data,error}=await client.auth.getSession();
   if(error)console.warn("Não foi possível recuperar a sessão:",error.message);
   currentUser=data.session?.user||null;
   if(currentUser){await client.from("profiles").upsert({id:currentUser.id,display_name:currentUser.user_metadata?.display_name||null},{onConflict:"id"});}
-  $("#loginButton").textContent=currentUser?"Minha conta":"Entrar";
+  updateAccountUI();
   await refreshAdminAccess();
-  $("#authForm").hidden=!!currentUser;$("#authSwitch").hidden=!!currentUser;
-  $("#logoutButton").hidden=!currentUser;
-  if(currentUser){$("#authHeading").textContent="Olá! Sua conta está conectada.";$("#authMessage").textContent=currentUser.email||"";}
   await loadFavorites();
 }
+
 async function logout(){
   const {error}=await client.auth.signOut();
   if(error){$("#authMessage").textContent=error.message;return;}
@@ -241,12 +255,11 @@ $("#closeLogin").addEventListener("click",()=>loginDialog.close());
 $("#authForm").addEventListener("submit",handleAuth);
 $("#logoutButton").addEventListener("click",logout);
 // Mantém a interface sincronizada com a sessão persistida do Supabase.
-client.auth.onAuthStateChange((_event,session)=>{
+client.auth.onAuthStateChange((event,session)=>{
+  // Não deixa a sessão inicial vazia sobrescrever um login já concluído.
+  if(event==="INITIAL_SESSION" && currentUser) return;
   currentUser=session?.user||null;
-  $("#loginButton").textContent=currentUser?"Minha conta":"Entrar";
-  $("#authForm").hidden=!!currentUser;$("#authSwitch").hidden=!!currentUser;
-  $("#logoutButton").hidden=!currentUser;
-  if(currentUser){$("#authHeading").textContent="Olá! Sua conta está conectada.";$(" #authMessage".trim()).textContent=currentUser.email||"";}
+  updateAccountUI();
   setTimeout(()=>loadFavorites(),0);
 });
 $("#year").textContent=new Date().getFullYear();
