@@ -12,7 +12,7 @@
   <header class="topbar">
     <a class="brand" href="#inicio" aria-label="AnimeFlix início"><span class="brand-mark">A</span>Anime<span>Flix</span></a>
     <nav aria-label="Navegação principal"><a href="#inicio">Início</a><a href="#catalogo">Catálogo</a><a href="#sobre">Sobre</a></nav>
-    <button class="profile" id="loginButton" type="button" onclick="document.getElementById(&quot;loginDialog&quot;).showModal()">Entrar</button>
+    <button class="profile" id="loginButton" type="button" >Entrar</button>
   </header>
   <main>
     <section class="hero" id="inicio">
@@ -62,7 +62,11 @@
         library.src = sources[index];
         library.onload = function () {
           const app = document.createElement("script");
-          app.src = "app.js?v=20261206-loginfix3";
+          app.src = "app.js?v=20261206-loginfix5";
+          app.onerror = function () {
+            const message = document.getElementById("authMessage");
+            if (message) message.textContent = "Não foi possível carregar o sistema de login. Atualize a página e tente novamente.";
+          };
           document.body.appendChild(app);
         };
         library.onerror = function () { loadSupabase(index + 1); };
