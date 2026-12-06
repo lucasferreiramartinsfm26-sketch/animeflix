@@ -41,12 +41,39 @@ function render(){
 }
 function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function escapeAttr(value){return escapeHtml(value);}
-function showDetails(id){
+async function showDetails(id){
   const a=animeList.find(item=>String(item.id)===String(id)); if(!a)return;
   $("#dialogGenre").textContent=(a.genres||[a.genre||"Anime"]).join(" · ")+" · "+(a.release_year||a.year||"");
   $("#dialogTitle").textContent=a.title;
   $("#dialogDescription").textContent=a.synopsis||a.description||"";
+  const episodeList=$("#dialogEpisodes");
+  episodeList.textContent="Carregando episódios...";
   detailsDialog.showModal();
+  if(!/^[0-9a-f-]{36}$/i.test(String(id))){
+    episodeList.textContent="Este título demonstrativo ainda não possui episódios cadastrados.";
+    return;
+  }
+  const {data,error}=await client.from("episodes")
+    .select("id,season_number,episode_number,title,video_url")
+    .eq("anime_id",id).eq("is_published",true)
+    .order("season_number",{ascending:true}).order("episode_number",{ascending:true});
+  if(error){
+    episodeList.textContent="Não foi possível carregar os episódios agora.";
+    console.warn("Falha ao carregar episódios:",error.message);
+    return;
+  }
+  if(!data||!data.length){
+    episodeList.textContent="Ainda não há episódios publicados para este anime.";
+    return;
+  }
+  episodeList.innerHTML=data.map(ep=>{
+    const label="Temporada "+ep.season_number+" · Episódio "+ep.episode_number;
+    const title=escapeHtml(ep.title||"Sem título");
+    const safeUrl=typeof ep.video_url==="string"&&/^https:\/\//i.test(ep.video_url)?ep.video_url:null;
+    return '<div class="episode-item"><span><strong>'+escapeHtml(label)+'</strong><small>'+title+'</small></span>'+
+      (safeUrl?'<a href="'+escapeAttr(safeUrl)+'" target="_blank" rel="noopener noreferrer">Assistir</a>':'<span class="episode-unavailable">Indisponível</span>')+
+      '</div>';
+  }).join("");
 }
 async function loadCatalog(){
   const {data,error}=await client.from("anime").select("id,title,synopsis,cover_url,banner_url,genres,release_year,status").eq("is_published",true).order("created_at",{ascending:false});
