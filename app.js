@@ -132,7 +132,10 @@ function updateAccountUI(){
 async function refreshUser(){
   const {data,error}=await client.auth.getSession();
   if(error)console.warn("Não foi possível recuperar a sessão:",error.message);
-  currentUser=data.session?.user||null;
+  // Uma leitura antiga sem sessão não pode apagar um login concluído enquanto ela aguardava.
+  const sessionUser=data.session?.user||null;
+  if(sessionUser) currentUser=sessionUser;
+  else if(!currentUser) currentUser=null;
   if(currentUser){await client.from("profiles").upsert({id:currentUser.id,display_name:currentUser.user_metadata?.display_name||null},{onConflict:"id"});}
   updateAccountUI();
   await refreshAdminAccess();
@@ -256,9 +259,11 @@ $("#authForm").addEventListener("submit",handleAuth);
 $("#logoutButton").addEventListener("click",logout);
 // Mantém a interface sincronizada com a sessão persistida do Supabase.
 client.auth.onAuthStateChange((event,session)=>{
-  // Não deixa a sessão inicial vazia sobrescrever um login já concluído.
-  if(event==="INITIAL_SESSION" && currentUser) return;
-  currentUser=session?.user||null;
+  // Só uma sessão válida ou um logout explícito pode alterar o usuário atual.
+  const sessionUser=session?.user||null;
+  if(sessionUser) currentUser=sessionUser;
+  else if(event==="SIGNED_OUT") currentUser=null;
+  else if(!currentUser) currentUser=null;
   updateAccountUI();
   setTimeout(()=>loadFavorites(),0);
 });
