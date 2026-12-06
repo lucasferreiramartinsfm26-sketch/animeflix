@@ -246,7 +246,7 @@ client.auth.onAuthStateChange((_event,session)=>{
   $("#authForm").hidden=!!currentUser;$("#authSwitch").hidden=!!currentUser;
   $("#logoutButton").hidden=!currentUser;
   if(currentUser){$("#authHeading").textContent="Olá! Sua conta está conectada.";$(" #authMessage".trim()).textContent=currentUser.email||"";}
-  loadFavorites();
+  setTimeout(()=>loadFavorites(),0);
 });
 $("#year").textContent=new Date().getFullYear();
 (async()=>{await loadCatalog();await refreshUser();render();})();
