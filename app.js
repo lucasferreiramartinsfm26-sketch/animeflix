@@ -74,7 +74,7 @@ function openAuth(){
   setAuthMode("login");
   $("#authMessage").textContent="";
   try {
-    if (typeof loginDialog.showModal === "function") loginDialog.showModal();
+    if (!loginDialog.open && typeof loginDialog.showModal === "function") loginDialog.showModal();
     else loginDialog.setAttribute("open","");
   } catch (error) {
     loginDialog.setAttribute("open","");
@@ -250,7 +250,7 @@ $("#loginButton").addEventListener("click",(event)=>{
   if(currentUser){
     $("#authForm").hidden=true;$("#authSwitch").hidden=true;
     $("#authHeading").textContent="Sua conta";$("#authMessage").textContent=currentUser.email||"";
-    try { if(typeof loginDialog.showModal==="function") loginDialog.showModal(); else loginDialog.setAttribute("open",""); }
+    try { if(!loginDialog.open && typeof loginDialog.showModal==="function") loginDialog.showModal(); else loginDialog.setAttribute("open",""); }
     catch(error){ loginDialog.setAttribute("open",""); }
   } else openAuth();
 });
