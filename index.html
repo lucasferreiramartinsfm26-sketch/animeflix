@@ -61,15 +61,33 @@
         const library = document.createElement("script");
         library.src = sources[index];
         library.onload = function () {
+          if (!window.supabase || typeof window.supabase.createClient !== "function") {
+            library.remove();
+            loadSupabase(index + 1);
+            return;
+          }
           const app = document.createElement("script");
-          app.src = "app.js?v=20261206-login-diagnostico2";
+          app.src = "app.js?v=20261206-login-diagnostico3";
+          app.onload = function () {
+            const message = document.getElementById("authMessage");
+            if (!window.animeFlixReady && message) {
+              message.textContent = "O arquivo do aplicativo abriu, mas ocorreu uma falha ao iniciar o sistema. Recarregue a página e tente novamente.";
+            }
+          };
           app.onerror = function () {
             const message = document.getElementById("authMessage");
-            if (message) message.textContent = "Não foi possível carregar o sistema de login. Atualize a página e tente novamente.";
+            if (message) message.textContent = "Não foi possível carregar o arquivo principal do AnimeFlix.";
           };
           document.body.appendChild(app);
         };
-        library.onerror = function () { loadSupabase(index + 1); };
+        library.onerror = function () {
+          library.remove();
+          if (index + 1 < sources.length) loadSupabase(index + 1);
+          else {
+            const message = document.getElementById("authMessage");
+            if (message) message.textContent = "Não foi possível carregar a conexão de login. Verifique a internet ou o bloqueio de scripts e tente novamente.";
+          }
+        };
         document.head.appendChild(library);
       }
       loadSupabase(0);
