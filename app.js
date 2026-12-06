@@ -164,7 +164,7 @@ async function refreshAdminAccess(){
     adminButton.addEventListener("click",openAdminPanel);
   }else if(!isPlatformAdmin&&adminButton){adminButton.remove();}
 }
-function openAdminPanel(){
+async function openAdminPanel(){
   let panel=document.getElementById("adminDialog");
   if(!panel){
     panel=document.createElement("dialog");panel.id="adminDialog";
