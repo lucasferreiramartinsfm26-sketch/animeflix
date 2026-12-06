@@ -24,11 +24,15 @@ const count=$("#resultCount"), empty=$("#emptyState"), detailsDialog=$("#animeDi
 
 function render(){
   const term=search.value.trim().toLocaleLowerCase("pt-BR"), genre=filter.value;
-  const items=animeList.filter(a=>(a.title||"").toLocaleLowerCase("pt-BR").includes(term)&&(!genre||(a.genres||[a.genre]).includes(genre)));
+  const items=animeList.filter(a=>{
+    const genres=Array.isArray(a.genres)?a.genres.filter(Boolean):[];
+    const matchesGenre=!genre||(genre==="A classificar"?!genres.length:genres.includes(genre));
+    return (a.title||"").toLocaleLowerCase("pt-BR").includes(term)&&matchesGenre;
+  });
   count.textContent=items.length+" título(s)";
   empty.hidden=items.length>0;
   grid.innerHTML=items.map(a=>{
-    const id=a.id, title=escapeHtml(a.title), category=escapeHtml((a.genres||[a.genre||"Anime"]).join(" · "));
+    const id=a.id, title=escapeHtml(a.title), genres=Array.isArray(a.genres)?a.genres.filter(Boolean):[], category=escapeHtml(genres.length?genres.join(" · "):"A classificar");
     const year=a.release_year||a.year||"Anime";
     const description=escapeHtml(a.synopsis||a.description||"Conheça este título no AnimeFlix.");
     const cover=a.cover_url;
@@ -113,6 +117,16 @@ async function loadCatalog(){
   const {data,error}=await client.from("anime_catalog_public").select("id,title,genres,release_year,status").order("created_at",{ascending:false});
   if(error){console.warn("Catálogo remoto indisponível; usando catálogo demonstrativo.",error.message);return;}
   if(data)animeList=data;
+  populateGenreFilter();
+}
+function populateGenreFilter(){
+  const selected=filter.value;
+  const genres=[...new Set(animeList.flatMap(a=>Array.isArray(a.genres)?a.genres.filter(Boolean):[]))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
+  const hasUnclassified=animeList.some(a=>!Array.isArray(a.genres)||!a.genres.filter(Boolean).length);
+  filter.innerHTML='<option value="">Todos os gêneros</option>'+
+    genres.map(g=>'<option value="'+escapeAttr(g)+'">'+escapeHtml(g)+'</option>').join("")+
+    (hasUnclassified?'<option value="A classificar">A classificar</option>':"");
+  if([...filter.options].some(option=>option.value===selected))filter.value=selected;
 }
 async function loadFavorites(){
   favoriteIds.clear();
