@@ -110,9 +110,9 @@ async function showDetails(id){
   }
 }
 async function loadCatalog(){
-  const {data,error}=await client.from("anime").select("id,title,synopsis,cover_url,banner_url,genres,release_year,status").eq("is_published",true).order("created_at",{ascending:false});
+  const {data,error}=await client.from("anime_catalog_public").select("id,title,genres,release_year,status").order("created_at",{ascending:false});
   if(error){console.warn("Catálogo remoto indisponível; usando catálogo demonstrativo.",error.message);return;}
-  if(data&&data.length)animeList=data;
+  if(data)animeList=data;
 }
 async function loadFavorites(){
   favoriteIds.clear();
