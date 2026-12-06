@@ -24,3 +24,7 @@
 .episode-item small{margin-top:4px;color:var(--muted)}
 .episode-item a{flex:none;color:var(--accent2);font-weight:700;text-decoration:none}
 .episode-unavailable{font-size:11px;color:var(--muted)}
+
+.episode-watch{flex:none;border:0;border-radius:7px;padding:9px 13px;background:linear-gradient(90deg,#a98aff,#54e0cf);color:#090b12;font:700 12px 'DM Sans';cursor:pointer}
+.video-frame{position:relative;width:100%;aspect-ratio:16/9;margin:4px 0 14px;background:#000;border-radius:10px;overflow:hidden}
+.video-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
