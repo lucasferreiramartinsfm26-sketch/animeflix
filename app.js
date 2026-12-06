@@ -41,6 +41,20 @@ function render(){
 }
 function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function escapeAttr(value){return escapeHtml(value);}
+function getYouTubeVideoId(value){
+  if(typeof value!=="string")return null;
+  try{
+    const url=new URL(value);
+    if(url.protocol!=="https:")return null;
+    let id=null;
+    if(url.hostname==="youtu.be")id=url.pathname.split("/").filter(Boolean)[0];
+    else if(["youtube.com","www.youtube.com","m.youtube.com","youtube-nocookie.com","www.youtube-nocookie.com"].includes(url.hostname)){
+      if(url.pathname==="/watch")id=url.searchParams.get("v");
+      else if(/^\/(embed|shorts)\//.test(url.pathname))id=url.pathname.split("/")[2];
+    }
+    return id&&/^[A-Za-z0-9_-]{11}$/.test(id)?id:null;
+  }catch{return null;}
+}
 async function showDetails(id){
   const a=animeList.find(item=>String(item.id)===String(id)); if(!a)return;
   $("#dialogGenre").textContent=(a.genres||[a.genre||"Anime"]).join(" · ")+" · "+(a.release_year||a.year||"");
@@ -69,11 +83,22 @@ async function showDetails(id){
   episodeList.innerHTML=data.map(ep=>{
     const label="Temporada "+ep.season_number+" · Episódio "+ep.episode_number;
     const title=escapeHtml(ep.title||"Sem título");
+    const videoId=getYouTubeVideoId(ep.video_url);
     const safeUrl=typeof ep.video_url==="string"&&/^https:\/\//i.test(ep.video_url)?ep.video_url:null;
-    return '<div class="episode-item"><span><strong>'+escapeHtml(label)+'</strong><small>'+title+'</small></span>'+
-      (safeUrl?'<a href="'+escapeAttr(safeUrl)+'" target="_blank" rel="noopener noreferrer">Assistir</a>':'<span class="episode-unavailable">Indisponível</span>')+
-      '</div>';
+    const action=videoId
+      ?'<button class="episode-watch" type="button" data-play-video="'+videoId+'">Assistir</button>'
+      :(safeUrl?'<a href="'+escapeAttr(safeUrl)+'" target="_blank" rel="noopener noreferrer">Abrir vídeo</a>':'<span class="episode-unavailable">Vídeo não cadastrado</span>');
+    return '<div class="episode-item"><span><strong>'+escapeHtml(label)+'</strong><small>'+title+'</small></span>'+action+'</div>';
   }).join("");
+  episodeList.querySelectorAll("[data-play-video]").forEach(button=>{
+    button.addEventListener("click",()=>{
+      const videoId=button.dataset.playVideo;
+      let player=document.getElementById("animeEpisodePlayer");
+      if(!player){player=document.createElement("div");player.id="animeEpisodePlayer";episodeList.prepend(player);}
+      player.innerHTML='<div class="video-frame"><iframe src="https://www.youtube-nocookie.com/embed/'+videoId+'?autoplay=1&rel=0" title="Reprodução do episódio" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>';
+      player.scrollIntoView({behavior:"smooth",block:"nearest"});
+    });
+  });
 }
 async function loadCatalog(){
   const {data,error}=await client.from("anime").select("id,title,synopsis,cover_url,banner_url,genres,release_year,status").eq("is_published",true).order("created_at",{ascending:false});
