@@ -62,7 +62,7 @@
         library.src = sources[index];
         library.onload = function () {
           const app = document.createElement("script");
-          app.src = "app.js";
+          app.src = "app.js?v=20261206-loginfix";
           document.body.appendChild(app);
         };
         library.onerror = function () { loadSupabase(index + 1); };
