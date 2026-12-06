@@ -101,7 +101,10 @@ async function handleAuth(event){
       if(data.user&&!data.session){$("#authMessage").textContent="Cadastro iniciado! Confira seu e-mail para confirmar a conta e depois entre.";return;}
       if(data.user&&data.session){await client.from("profiles").upsert({id:data.user.id,display_name:name});}
     }else{
-      const {error}=await client.auth.signInWithPassword({email,password});if(error)throw error;
+      const {data,error}=await client.auth.signInWithPassword({email,password});if(error)throw error;
+      currentUser=data.user||data.session?.user||null;
+      if(!currentUser)throw new Error("Login realizado, mas não foi possível confirmar a sessão. Tente novamente.");
+      $("#loginButton").textContent="Minha conta";
     }
     $("#authMessage").textContent="Conta conectada com sucesso!";
     await refreshUser();
@@ -110,7 +113,9 @@ async function handleAuth(event){
   finally{submit.disabled=false;submit.textContent=authMode==="signup"?"Criar conta":"Entrar";}
 }
 async function refreshUser(){
-  const {data}=await client.auth.getUser();currentUser=data.user||null;
+  const {data,error}=await client.auth.getSession();
+  if(error)console.warn("Não foi possível recuperar a sessão:",error.message);
+  currentUser=data.session?.user||null;
   if(currentUser){await client.from("profiles").upsert({id:currentUser.id,display_name:currentUser.user_metadata?.display_name||null},{onConflict:"id"});}
   $("#loginButton").textContent=currentUser?"Minha conta":"Entrar";
   await refreshAdminAccess();
@@ -234,6 +239,14 @@ $("#loginButton").addEventListener("click",(event)=>{
 $("#closeLogin").addEventListener("click",()=>loginDialog.close());
 $("#authForm").addEventListener("submit",handleAuth);
 $("#logoutButton").addEventListener("click",logout);
-// A sessão é atualizada diretamente após login, logout e ao carregar a página. Evita chamar getUser dentro do callback de autenticação.
+// Mantém a interface sincronizada com a sessão persistida do Supabase.
+client.auth.onAuthStateChange((_event,session)=>{
+  currentUser=session?.user||null;
+  $("#loginButton").textContent=currentUser?"Minha conta":"Entrar";
+  $("#authForm").hidden=!!currentUser;$("#authSwitch").hidden=!!currentUser;
+  $("#logoutButton").hidden=!currentUser;
+  if(currentUser){$("#authHeading").textContent="Olá! Sua conta está conectada.";$(" #authMessage".trim()).textContent=currentUser.email||"";}
+  loadFavorites();
+});
 $("#year").textContent=new Date().getFullYear();
 (async()=>{await loadCatalog();await refreshUser();render();})();
