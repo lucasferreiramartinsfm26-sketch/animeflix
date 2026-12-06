@@ -37,7 +37,7 @@
   <dialog id="loginDialog">
     <button class="dialog-close" id="closeLogin" aria-label="Fechar">×</button>
     <p class="eyebrow">BEM-VINDO AO ANIMEFLIX</p><h2 id="authHeading">Entrar na sua conta</h2>
-    <form id="authForm" class="auth-form" onsubmit="if(!window.animeFlixReady){event.preventDefault();document.getElementById('authMessage').textContent='O sistema de login não terminou de carregar. Atualize a página e tente novamente.';return false;}">
+    <form id="authForm" class="auth-form" onsubmit="if(!window.animeFlixReady){event.preventDefault();document.getElementById('authMessage').textContent='Diagnóstico: '+(window.animeFlixLoadError||window.animeFlixLoadState||'o sistema não foi inicializado')+'.';return false;}">
       <label for="authName" id="nameLabel" hidden>Nome</label><input id="authName" type="text" placeholder="Seu nome" autocomplete="name" hidden>
       <label for="authEmail">E-mail</label><input id="authEmail" type="email" placeholder="seu@email.com" autocomplete="email" required>
       <label for="authPassword">Senha</label><input id="authPassword" type="password" placeholder="Mínimo de 6 caracteres" autocomplete="current-password" minlength="6" required>
@@ -49,6 +49,10 @@
   </dialog>
   <script>
     (function () {
+      window.animeFlixLoadState = "iniciando carregamento";
+      window.addEventListener("error", function (event) {
+        window.animeFlixLoadError = event.message || "erro JavaScript";
+      });
       const sources = [
         "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
         "https://unpkg.com/@supabase/supabase-js@2"
@@ -58,34 +62,40 @@
           console.error("Não foi possível carregar a biblioteca do Supabase.");
           return;
         }
+        window.animeFlixLoadState = "carregando biblioteca Supabase (" + (index + 1) + "/2)";
         const library = document.createElement("script");
         library.src = sources[index];
         library.onload = function () {
+          window.animeFlixLoadState = "biblioteca carregada; verificando conexão";
           if (!window.supabase || typeof window.supabase.createClient !== "function") {
             library.remove();
             loadSupabase(index + 1);
             return;
           }
+          window.animeFlixLoadState = "carregando aplicativo";
           const app = document.createElement("script");
           app.src = "app.js?v=20261206-login-diagnostico3";
           app.onload = function () {
             const message = document.getElementById("authMessage");
             if (!window.animeFlixReady && message) {
-              message.textContent = "O arquivo do aplicativo abriu, mas ocorreu uma falha ao iniciar o sistema. Recarregue a página e tente novamente.";
+              window.animeFlixLoadState = "arquivo principal carregou, mas não inicializou";
+              message.textContent = "O arquivo principal abriu, mas não inicializou. Toque em Entrar para ver o diagnóstico.";
             }
           };
           app.onerror = function () {
+            window.animeFlixLoadError = "falha ao baixar app.js";
             const message = document.getElementById("authMessage");
             if (message) message.textContent = "Não foi possível carregar o arquivo principal do AnimeFlix.";
           };
           document.body.appendChild(app);
         };
         library.onerror = function () {
+          window.animeFlixLoadError = "falha ao baixar " + sources[index];
           library.remove();
           if (index + 1 < sources.length) loadSupabase(index + 1);
           else {
             const message = document.getElementById("authMessage");
-            if (message) message.textContent = "Não foi possível carregar a conexão de login. Verifique a internet ou o bloqueio de scripts e tente novamente.";
+            if (message) message.textContent = "Falha ao carregar a biblioteca de login. Toque em Entrar para ver o diagnóstico.";
           }
         };
         document.head.appendChild(library);
