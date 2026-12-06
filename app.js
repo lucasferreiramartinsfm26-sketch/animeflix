@@ -256,6 +256,7 @@ $("#loginButton").addEventListener("click",(event)=>{
 });
 $("#closeLogin").addEventListener("click",()=>loginDialog.close());
 $("#authForm").addEventListener("submit",handleAuth);
+window.animeFlixReady = true;
 $("#logoutButton").addEventListener("click",logout);
 // Mantém a interface sincronizada com a sessão persistida do Supabase.
 client.auth.onAuthStateChange((event,session)=>{
