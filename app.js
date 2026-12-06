@@ -102,12 +102,13 @@ async function handleAuth(event){
       if(data.user&&data.session){await client.from("profiles").upsert({id:data.user.id,display_name:name});}
     }else{
       const {data,error}=await client.auth.signInWithPassword({email,password});if(error)throw error;
-      currentUser=data.user||data.session?.user||null;
-      if(!currentUser)throw new Error("Login realizado, mas não foi possível confirmar a sessão. Tente novamente.");
+      if(!data.session?.user)throw new Error("O Supabase não confirmou uma sessão de login. Confira e-mail e senha e tente novamente.");
+      currentUser=data.session.user;
       $("#loginButton").textContent="Minha conta";
     }
     $("#authMessage").textContent="Conta conectada com sucesso!";
     await refreshUser();
+    if(!currentUser)throw new Error("A senha foi aceita, mas a sessão não ficou salva neste navegador. Não fechei a tela para evitar um falso login.");
     setTimeout(()=>loginDialog.close(),700);
   }catch(error){$("#authMessage").textContent=error.message||"Não foi possível concluir. Confira os dados e tente novamente.";}
   finally{submit.disabled=false;submit.textContent=authMode==="signup"?"Criar conta":"Entrar";}
