@@ -37,7 +37,7 @@
   <dialog id="loginDialog">
     <button class="dialog-close" id="closeLogin" aria-label="Fechar">×</button>
     <p class="eyebrow">BEM-VINDO AO ANIMEFLIX</p><h2 id="authHeading">Entrar na sua conta</h2>
-    <form id="authForm" class="auth-form">
+    <form id="authForm" class="auth-form" onsubmit="if(!window.animeFlixReady){event.preventDefault();document.getElementById('authMessage').textContent='O sistema de login não terminou de carregar. Atualize a página e tente novamente.';return false;}">
       <label for="authName" id="nameLabel" hidden>Nome</label><input id="authName" type="text" placeholder="Seu nome" autocomplete="name" hidden>
       <label for="authEmail">E-mail</label><input id="authEmail" type="email" placeholder="seu@email.com" autocomplete="email" required>
       <label for="authPassword">Senha</label><input id="authPassword" type="password" placeholder="Mínimo de 6 caracteres" autocomplete="current-password" minlength="6" required>
