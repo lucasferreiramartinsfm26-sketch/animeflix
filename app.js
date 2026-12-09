@@ -114,7 +114,7 @@ async function showDetails(id){
   }
 }
 async function loadCatalog(){
-  const {data,error}=await client.from("anime_catalog_public").select("id,title,genres,release_year,status").order("created_at",{ascending:false});
+  const {data,error}=await client.from("anime_catalog_public").select("id,title,genres,release_year,status,synopsis,cover_url").order("created_at",{ascending:false});
   if(error){console.warn("Catálogo remoto indisponível; usando catálogo demonstrativo.",error.message);return;}
   if(data)animeList=data;
   populateGenreFilter();
@@ -228,7 +228,7 @@ async function refreshAdminAccess(){
   isPlatformAdmin=false;
   if(currentUser){
     const {data,error}=await client.from("platform_admins").select("user_id").eq("user_id",currentUser.id).maybeSingle();
-    isPlatformAdmin=(!error&&!!data)||String(currentUser.email||"").toLowerCase()==="lucasferreiramartinsfm26@gmail.com";
+    isPlatformAdmin=!error&&!!data;
   }
   let adminButton=document.getElementById("adminPanelButton");
   if(isPlatformAdmin&&!adminButton){
