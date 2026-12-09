@@ -262,6 +262,11 @@ async function openAdminPanel(){
       </form>
       <p class="auth-message" id="adminMessage" role="status"></p>
       <hr class="admin-divider">
+      <h3>Completar dados do catálogo</h3>
+      <p>Busca gêneros e ano de lançamento em uma base pública de metadados. Só atualiza campos vazios; não importa episódios nem capas protegidas.</p>
+      <button class="primary-button auth-submit" type="button" id="enrichAnimeButton">Completar dados de até 20 animes</button>
+      <p class="auth-message" id="enrichProgress" role="status" aria-live="polite"></p>
+      <hr class="admin-divider">
       <h3>Adicionar episódio</h3>
       <form id="episodeAdminForm" class="auth-form">
         <label for="adminEpisodeAnime">Anime</label><select id="adminEpisodeAnime" required></select>
@@ -292,9 +297,54 @@ async function openAdminPanel(){
     document.getElementById("animeAdminForm").addEventListener("submit",saveAdminAnime);
     document.getElementById("episodeAdminForm").addEventListener("submit",saveAdminEpisode);
     document.getElementById("rightsAdminForm").addEventListener("submit",saveAdminRightsSource);
+    document.getElementById("enrichAnimeButton").addEventListener("click",enrichAnimeMetadata);
   }
   await fillAdminAnimeSelect();
   panel.showModal();
+}
+function normalizeAnimeTitle(value){
+  return String(value||"").normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("en").replace(/[^a-z0-9]/g,"");
+}
+async function enrichAnimeMetadata(){
+  const button=document.getElementById("enrichAnimeButton");
+  const progress=document.getElementById("enrichProgress");
+  if(!isPlatformAdmin||!currentUser){progress.textContent="Entre com a conta administradora para continuar.";return;}
+  const pending=animeList.filter(a=>/^[0-9a-f-]{36}$/i.test(String(a.id))&&
+    ((!Array.isArray(a.genres)||!a.genres.length)||!a.release_year));
+  const batch=pending.slice(0,20);
+  if(!batch.length){progress.textContent="Os títulos publicados já têm gêneros e ano preenchidos.";return;}
+  button.disabled=true;
+  let updated=0,notFound=0,failed=0;
+  for(let i=0;i<batch.length;i++){
+    const anime=batch[i];
+    progress.textContent="Consultando "+(i+1)+"/"+batch.length+": "+anime.title;
+    try{
+      const response=await fetch("https://api.jikan.moe/v4/anime?q="+encodeURIComponent(anime.title)+"&limit=5&sfw=true");
+      if(!response.ok)throw new Error("HTTP "+response.status);
+      const payload=await response.json();
+      const target=normalizeAnimeTitle(anime.title);
+      const match=(payload.data||[]).find(item=>[
+        item.title,item.title_english,item.title_japanese,
+        ...(item.title_synonyms||[])
+      ].some(name=>normalizeAnimeTitle(name)===target));
+      if(!match){notFound++;continue;}
+      const genres=(match.genres||[]).map(g=>g.name).filter(Boolean);
+      const year=match.year||match.aired?.prop?.from?.year||null;
+      const patch={};
+      if((!Array.isArray(anime.genres)||!anime.genres.length)&&genres.length)patch.genres=genres;
+      if(!anime.release_year&&year)patch.release_year=year;
+      if(!Object.keys(patch).length){notFound++;continue;}
+      const {error}=await client.from("anime").update(patch).eq("id",anime.id);
+      if(error)throw error;
+      Object.assign(anime,patch);updated++;
+    }catch(error){
+      failed++;console.warn("Falha ao completar metadados de "+anime.title,error);
+    }
+    if(i<batch.length-1)await new Promise(resolve=>setTimeout(resolve,1100));
+  }
+  progress.textContent="Lote concluído: "+updated+" atualizado(s), "+notFound+" sem correspondência exata e "+failed+" com falha. Clique novamente para o próximo lote.";
+  button.disabled=false;
+  await loadCatalog();render();
 }
 async function fillAdminAnimeSelect(){
   const select=document.getElementById("adminEpisodeAnime");if(!select)return;
