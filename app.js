@@ -315,36 +315,44 @@ async function enrichAnimeMetadata(){
   if(!batch.length){progress.textContent="Os títulos publicados já têm gêneros e ano preenchidos.";return;}
   button.disabled=true;
   let updated=0,notFound=0,failed=0;
-  for(let i=0;i<batch.length;i++){
-    const anime=batch[i];
-    progress.textContent="Consultando "+(i+1)+"/"+batch.length+": "+anime.title;
-    try{
-      const response=await fetch("https://api.jikan.moe/v4/anime?q="+encodeURIComponent(anime.title)+"&limit=5&sfw=true");
-      if(!response.ok)throw new Error("HTTP "+response.status);
-      const payload=await response.json();
-      const target=normalizeAnimeTitle(anime.title);
-      const match=(payload.data||[]).find(item=>[
-        item.title,item.title_english,item.title_japanese,
-        ...(item.title_synonyms||[])
-      ].some(name=>normalizeAnimeTitle(name)===target));
-      if(!match){notFound++;continue;}
-      const genres=(match.genres||[]).map(g=>g.name).filter(Boolean);
-      const year=match.year||match.aired?.prop?.from?.year||null;
-      const patch={};
-      if((!Array.isArray(anime.genres)||!anime.genres.length)&&genres.length)patch.genres=genres;
-      if(!anime.release_year&&year)patch.release_year=year;
-      if(!Object.keys(patch).length){notFound++;continue;}
-      const {error}=await client.from("anime").update(patch).eq("id",anime.id);
-      if(error)throw error;
-      Object.assign(anime,patch);updated++;
-    }catch(error){
-      failed++;console.warn("Falha ao completar metadados de "+anime.title,error);
+  const errors=[];
+  try{
+    for(let i=0;i<batch.length;i++){
+      const anime=batch[i];
+      progress.textContent="Consultando "+(i+1)+"/"+batch.length+": "+anime.title;
+      try{
+        const response=await fetch("https://api.jikan.moe/v4/anime?q="+encodeURIComponent(anime.title)+"&limit=5&sfw=true");
+        if(!response.ok)throw new Error("Consulta Jikan respondeu HTTP "+response.status);
+        const payload=await response.json();
+        const target=normalizeAnimeTitle(anime.title);
+        const match=(payload.data||[]).find(item=>[
+          item.title,item.title_english,item.title_japanese,...(item.title_synonyms||[])
+        ].some(name=>normalizeAnimeTitle(name)===target));
+        if(!match){notFound++;continue;}
+        const genres=(match.genres||[]).map(g=>g.name).filter(Boolean);
+        const year=match.year||match.aired?.prop?.from?.year||null;
+        const patch={};
+        if((!Array.isArray(anime.genres)||!anime.genres.length)&&genres.length)patch.genres=genres;
+        if(!anime.release_year&&year)patch.release_year=year;
+        if(!Object.keys(patch).length){notFound++;continue;}
+        const {error}=await client.from("anime").update(patch).eq("id",anime.id);
+        if(error)throw new Error("Supabase: "+error.message);
+        Object.assign(anime,patch);updated++;
+      }catch(error){
+        failed++;
+        const reason=String(error?.message||error||"Erro desconhecido");
+        if(errors.length<3)errors.push(anime.title+": "+reason);
+        console.warn("Falha ao completar metadados de "+anime.title,error);
+      }
+      if(i<batch.length-1)await new Promise(resolve=>setTimeout(resolve,1200));
     }
-    if(i<batch.length-1)await new Promise(resolve=>setTimeout(resolve,1100));
+    progress.textContent="Lote: "+updated+" atualizado(s), "+notFound+" sem correspondência e "+failed+" falha(s)."+
+      (errors.length?" Primeiro erro: "+errors.join(" | "):"")+
+      (pending.length>batch.length?" Há mais títulos; clique novamente para o próximo lote.":"");
+    await loadCatalog();render();
+  }finally{
+    button.disabled=false;
   }
-  progress.textContent="Lote concluído: "+updated+" atualizado(s), "+notFound+" sem correspondência exata e "+failed+" com falha. Clique novamente para o próximo lote.";
-  button.disabled=false;
-  await loadCatalog();render();
 }
 async function fillAdminAnimeSelect(){
   const select=document.getElementById("adminEpisodeAnime");if(!select)return;
