@@ -74,6 +74,15 @@ async function showDetails(id){
     episodeList.textContent="Este título demonstrativo ainda não possui episódios cadastrados.";
     return;
   }
+  const {data:rights,error:rightsError}=await client.from("anime_rights_sources")
+    .select("source_name,source_url,rights_holder,territory,permission_evidence_url")
+    .eq("anime_id",id).eq("license_status","authorized").not("permission_evidence_url","is",null);
+  if(rightsError||!rights?.length){
+    episodeList.textContent="A reprodução está indisponível até a confirmação da licença do titular.";
+    rightsBox.textContent="Ainda não existe autorização documentada para este título.";
+    return;
+  }
+  rightsBox.innerHTML="<strong>Fonte autorizada</strong>"+rights.map(item=>'<p>'+escapeHtml(item.source_name)+' · '+escapeHtml(item.rights_holder||"Titular não informado")+' · '+escapeHtml(item.territory||"Território não informado")+'<br><a href="'+escapeAttr(item.source_url)+'" target="_blank" rel="noopener noreferrer">Abrir fonte</a> · <a href="'+escapeAttr(item.permission_evidence_url)+'" target="_blank" rel="noopener noreferrer">Comprovante</a></p>').join("");
   const {data,error}=await client.from("episodes")
     .select("id,season_number,episode_number,title,video_url")
     .eq("anime_id",id).eq("is_published",true)
@@ -105,12 +114,6 @@ async function showDetails(id){
       player.scrollIntoView({behavior:"smooth",block:"nearest"});
     });
   });
-  }
-  const rights=await client.from("anime_rights_sources").select("source_name,source_url,rights_holder,territory,permission_evidence_url").eq("anime_id",id).eq("license_status","authorized");
-  if(rights.error||!rights.data?.length){
-    rightsBox.textContent="Fonte e licença ainda não verificadas para este título.";
-  }else{
-    rightsBox.innerHTML="<strong>Fontes autorizadas informadas</strong>"+rights.data.map(item=>'<p>'+escapeHtml(item.source_name)+' · '+escapeHtml(item.rights_holder||"Titular não informado")+' · '+escapeHtml(item.territory||"Território não informado")+'<br><a href="'+escapeAttr(item.source_url)+'" target="_blank" rel="noopener noreferrer">Abrir fonte</a>'+(item.permission_evidence_url?' · <a href="'+escapeAttr(item.permission_evidence_url)+'" target="_blank" rel="noopener noreferrer">Comprovante</a>':'')+'</p>').join("");
   }
 }
 async function loadCatalog(){
