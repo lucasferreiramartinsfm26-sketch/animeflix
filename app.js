@@ -316,21 +316,40 @@ async function enrichAnimeMetadata(){
   button.disabled=true;
   let updated=0,notFound=0,failed=0;
   const errors=[];
+  const query=`query ($search: String!) {
+    Page(perPage: 10) {
+      media(search: $search, type: ANIME, isAdult: false) {
+        title { romaji english native }
+        synonyms
+        genres
+        startDate { year }
+      }
+    }
+  }`;
   try{
     for(let i=0;i<batch.length;i++){
       const anime=batch[i];
-      progress.textContent="Consultando "+(i+1)+"/"+batch.length+": "+anime.title;
+      progress.textContent="Consultando AniList "+(i+1)+"/"+batch.length+": "+anime.title;
       try{
-        const response=await fetch("https://api.jikan.moe/v4/anime?q="+encodeURIComponent(anime.title)+"&limit=5&sfw=true");
-        if(!response.ok)throw new Error("Consulta Jikan respondeu HTTP "+response.status);
+        const response=await fetch("https://graphql.anilist.co",{
+          method:"POST",
+          headers:{"Content-Type":"application/json","Accept":"application/json"},
+          body:JSON.stringify({query,variables:{search:anime.title}})
+        });
+        if(!response.ok){
+          if(response.status===429)throw new Error("AniList atingiu o limite temporário de consultas (429). Aguarde 1 minuto antes de tentar novamente.");
+          throw new Error("AniList respondeu HTTP "+response.status);
+        }
         const payload=await response.json();
+        if(payload.errors?.length)throw new Error(payload.errors[0].message||"Erro retornado pelo AniList.");
+        const results=payload.data?.Page?.media||[];
         const target=normalizeAnimeTitle(anime.title);
-        const match=(payload.data||[]).find(item=>[
-          item.title,item.title_english,item.title_japanese,...(item.title_synonyms||[])
-        ].some(name=>normalizeAnimeTitle(name)===target));
+        const match=results.find(item=>[
+          item.title?.romaji,item.title?.english,item.title?.native,...(item.synonyms||[])
+        ].some(name=>name&&normalizeAnimeTitle(name)===target));
         if(!match){notFound++;continue;}
-        const genres=(match.genres||[]).map(g=>g.name).filter(Boolean);
-        const year=match.year||match.aired?.prop?.from?.year||null;
+        const genres=Array.isArray(match.genres)?match.genres.filter(Boolean):[];
+        const year=match.startDate?.year||null;
         const patch={};
         if((!Array.isArray(anime.genres)||!anime.genres.length)&&genres.length)patch.genres=genres;
         if(!anime.release_year&&year)patch.release_year=year;
@@ -343,11 +362,15 @@ async function enrichAnimeMetadata(){
         const reason=String(error?.message||error||"Erro desconhecido");
         if(errors.length<3)errors.push(anime.title+": "+reason);
         console.warn("Falha ao completar metadados de "+anime.title,error);
+        if(reason.includes("(429)")){
+          errors.push("Processamento interrompido para respeitar o limite da API.");
+          break;
+        }
       }
-      if(i<batch.length-1)await new Promise(resolve=>setTimeout(resolve,1200));
+      if(i<batch.length-1)await new Promise(resolve=>setTimeout(resolve,2200));
     }
-    progress.textContent="Lote: "+updated+" atualizado(s), "+notFound+" sem correspondência e "+failed+" falha(s)."+
-      (errors.length?" Primeiro erro: "+errors.join(" | "):"")+
+    progress.textContent="Lote AniList: "+updated+" atualizado(s), "+notFound+" sem correspondência e "+failed+" falha(s)."+
+      (errors.length?" Primeiro erro: "+errors.slice(0,3).join(" | "):"")+
       (pending.length>batch.length?" Há mais títulos; clique novamente para o próximo lote.":"");
     await loadCatalog();render();
   }finally{
