@@ -264,7 +264,7 @@ async function openAdminPanel(){
       <hr class="admin-divider">
       <h3>Completar dados do catálogo</h3>
       <p>Busca gêneros e ano de lançamento em uma base pública de metadados. Só atualiza campos vazios; não importa episódios nem capas protegidas.</p>
-      <button class="primary-button auth-submit" type="button" id="enrichAnimeButton">Completar dados de até 20 animes</button>
+      <button class="primary-button auth-submit" type="button" id="enrichAnimeButton">Completar todo o catálogo</button>
       <p class="auth-message" id="enrichProgress" role="status" aria-live="polite"></p>
       <hr class="admin-divider">
       <h3>Adicionar episódio</h3>
@@ -309,72 +309,94 @@ async function enrichAnimeMetadata(){
   const button=document.getElementById("enrichAnimeButton");
   const progress=document.getElementById("enrichProgress");
   if(!isPlatformAdmin||!currentUser){progress.textContent="Entre com a conta administradora para continuar.";return;}
-  const pending=animeList.filter(a=>/^[0-9a-f-]{36}$/i.test(String(a.id))&&
-    ((!Array.isArray(a.genres)||!a.genres.length)||!a.release_year));
-  const batch=pending.slice(0,20);
-  if(!batch.length){progress.textContent="Os títulos publicados já têm gêneros e ano preenchidos.";return;}
   button.disabled=true;
-  let updated=0,notFound=0,failed=0;
+  button.textContent="Processando catálogo...";
+  let updated=0,notFound=0,failed=0,processed=0;
   const errors=[];
-  const query=`query ($search: String!) {
-    Page(perPage: 10) {
-      media(search: $search, type: ANIME, isAdult: false) {
-        title { romaji english native }
-        synonyms
-        genres
-        startDate { year }
-      }
-    }
-  }`;
   try{
-    for(let i=0;i<batch.length;i++){
-      const anime=batch[i];
-      progress.textContent="Consultando AniList "+(i+1)+"/"+batch.length+": "+anime.title;
+    progress.textContent="Carregando todos os animes cadastrados...";
+    const {data:allAnime,error:loadError}=await client.from("anime")
+      .select("id,title,genres,release_year").order("title");
+    if(loadError)throw new Error("Não foi possível carregar os animes: "+loadError.message);
+    const pending=(allAnime||[]).filter(a=>/^[0-9a-f-]{36}$/i.test(String(a.id))&&
+      ((!Array.isArray(a.genres)||!a.genres.length)||!a.release_year));
+    if(!pending.length){
+      progress.textContent="Todos os animes cadastrados já têm gêneros e ano preenchidos.";
+      return;
+    }
+    const queryFields='title { romaji english native } synonyms genres startDate { year }';
+    for(let offset=0;offset<pending.length;offset+=20){
+      const batch=pending.slice(offset,offset+20);
+      progress.textContent="Consultando AniList: "+Math.min(offset+batch.length,pending.length)+"/"+pending.length+" animes...";
+      const aliases=batch.map((anime,index)=>
+        "a"+index+": Page(perPage: 10) { media(search: "+JSON.stringify(anime.title)+", type: ANIME, isAdult: false) { "+queryFields+" } }"
+      ).join("\n");
+      let payload;
       try{
         const response=await fetch("https://graphql.anilist.co",{
           method:"POST",
           headers:{"Content-Type":"application/json","Accept":"application/json"},
-          body:JSON.stringify({query,variables:{search:anime.title}})
+          body:JSON.stringify({query:"query { "+aliases+" }"})
         });
         if(!response.ok){
-          if(response.status===429)throw new Error("AniList atingiu o limite temporário de consultas (429). Aguarde 1 minuto antes de tentar novamente.");
+          if(response.status===429)throw new Error("AniList limitou temporariamente as consultas (HTTP 429). Aguarde alguns minutos e tente novamente.");
           throw new Error("AniList respondeu HTTP "+response.status);
         }
-        const payload=await response.json();
+        payload=await response.json();
         if(payload.errors?.length)throw new Error(payload.errors[0].message||"Erro retornado pelo AniList.");
-        const results=payload.data?.Page?.media||[];
+      }catch(error){
+        failed+=batch.length;
+        if(errors.length<3)errors.push(error.message||String(error));
+        if(String(error.message||"").includes("429"))break;
+        processed+=batch.length;
+        continue;
+      }
+      const patches=[];
+      for(let i=0;i<batch.length;i++){
+        const anime=batch[i];
+        const results=payload.data?.["a"+i]?.media||[];
         const target=normalizeAnimeTitle(anime.title);
         const match=results.find(item=>[
           item.title?.romaji,item.title?.english,item.title?.native,...(item.synonyms||[])
         ].some(name=>name&&normalizeAnimeTitle(name)===target));
-        if(!match){notFound++;continue;}
+        if(!match){notFound++;processed++;continue;}
         const genres=Array.isArray(match.genres)?match.genres.filter(Boolean):[];
         const year=match.startDate?.year||null;
         const patch={};
         if((!Array.isArray(anime.genres)||!anime.genres.length)&&genres.length)patch.genres=genres;
         if(!anime.release_year&&year)patch.release_year=year;
-        if(!Object.keys(patch).length){notFound++;continue;}
-        const {error}=await client.from("anime").update(patch).eq("id",anime.id);
-        if(error)throw new Error("Supabase: "+error.message);
-        Object.assign(anime,patch);updated++;
-      }catch(error){
-        failed++;
-        const reason=String(error?.message||error||"Erro desconhecido");
-        if(errors.length<3)errors.push(anime.title+": "+reason);
-        console.warn("Falha ao completar metadados de "+anime.title,error);
-        if(reason.includes("(429)")){
-          errors.push("Processamento interrompido para respeitar o limite da API.");
-          break;
+        if(!Object.keys(patch).length){notFound++;processed++;continue;}
+        patches.push({anime,patch});
+      }
+      for(let i=0;i<patches.length;i+=5){
+        const group=patches.slice(i,i+5);
+        const results=await Promise.all(group.map(async item=>{
+          const {error}=await client.from("anime").update(item.patch).eq("id",item.anime.id);
+          return {item,error};
+        }));
+        for(const result of results){
+          processed++;
+          if(result.error){
+            failed++;
+            if(errors.length<3)errors.push(result.item.anime.title+": Supabase: "+result.error.message);
+          }else{
+            Object.assign(result.item.anime,result.item.patch);
+            const local=animeList.find(a=>String(a.id)===String(result.item.anime.id));
+            if(local)Object.assign(local,result.item.patch);
+            updated++;
+          }
         }
       }
-      if(i<batch.length-1)await new Promise(resolve=>setTimeout(resolve,2200));
+      if(offset+batch.length<pending.length)await new Promise(resolve=>setTimeout(resolve,2200));
     }
-    progress.textContent="Lote AniList: "+updated+" atualizado(s), "+notFound+" sem correspondência e "+failed+" falha(s)."+
-      (errors.length?" Primeiro erro: "+errors.slice(0,3).join(" | "):"")+
-      (pending.length>batch.length?" Há mais títulos; clique novamente para o próximo lote.":"");
+    progress.textContent="Catálogo concluído: "+updated+" atualizado(s), "+notFound+" sem correspondência e "+failed+" falha(s), de "+pending.length+" pendente(s)."+
+      (errors.length?" Detalhes: "+errors.slice(0,3).join(" | "):"");
     await loadCatalog();render();
+  }catch(error){
+    progress.textContent="Não foi possível concluir: "+(error.message||String(error));
   }finally{
     button.disabled=false;
+    button.textContent="Completar todo o catálogo";
   }
 }
 async function fillAdminAnimeSelect(){
