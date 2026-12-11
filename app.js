@@ -305,6 +305,33 @@ async function openAdminPanel(){
 function normalizeAnimeTitle(value){
   return String(value||"").normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("en").replace(/[^a-z0-9]/g,"");
 }
+function animeTitleVariants(value){
+  const original=String(value||"").trim();
+  const variants=[original];
+  const withoutEdition=original
+    .replace(/\\s*\\((?:dublado|legendado|cl[aá]ssico|tv|ova|ona|special|movie|filme)[^)]*\\)/ig,"")
+    .replace(/\\s+(?:dublado|legendado|cl[aá]ssico)$/i,"")
+    .replace(/[!?.,:;]+$/,"").trim();
+  if(withoutEdition&&withoutEdition!==original)variants.push(withoutEdition);
+  const beforeSubtitle=withoutEdition.split(/\\s*[:：]\\s*/)[0].trim();
+  if(beforeSubtitle&&beforeSubtitle.length>=5&&beforeSubtitle!==withoutEdition)variants.push(beforeSubtitle);
+  return [...new Set(variants.map(normalizeAnimeTitle).filter(Boolean))];
+}
+function animeTitleSimilarity(a,b){
+  if(!a||!b)return 0;
+  if(a===b)return 1;
+  if(Math.min(a.length,b.length)<7)return 0;
+  const previous=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){
+    let diagonal=previous[0]; previous[0]=i;
+    for(let j=1;j<=b.length;j++){
+      const above=previous[j];
+      previous[j]=Math.min(previous[j]+1,previous[j-1]+1,diagonal+(a[i-1]===b[j-1]?0:1));
+      diagonal=above;
+    }
+  }
+  return 1-previous[b.length]/Math.max(a.length,b.length);
+}
 async function enrichAnimeMetadata(){
   const button=document.getElementById("enrichAnimeButton");
   const progress=document.getElementById("enrichProgress");
@@ -364,10 +391,20 @@ async function enrichAnimeMetadata(){
       for(let i=0;i<batch.length;i++){
         const anime=batch[i];
         const results=payload.data?.["a"+i]?.media||[];
-        const target=normalizeAnimeTitle(anime.title);
-        const match=results.find(item=>[
-          item.title?.romaji,item.title?.english,item.title?.native,...(item.synonyms||[])
-        ].some(name=>name&&normalizeAnimeTitle(name)===target));
+        const targets=animeTitleVariants(anime.title);
+        const namesFor=item=>[item.title?.romaji,item.title?.english,item.title?.native,...(item.synonyms||[])].filter(Boolean);
+        let match=results.find(item=>namesFor(item).some(name=>targets.includes(normalizeAnimeTitle(name))));
+        if(!match){
+          let best=null,bestScore=0;
+          for(const item of results){
+            for(const name of namesFor(item)){
+              const candidate=normalizeAnimeTitle(name);
+              const score=Math.max(...targets.map(target=>animeTitleSimilarity(target,candidate)));
+              if(score>bestScore){bestScore=score;best=item;}
+            }
+          }
+          if(bestScore>=0.90)match=best;
+        }
         if(!match){notFound++;processed++;continue;}
         const genres=Array.isArray(match.genres)?match.genres.filter(Boolean):[];
         const year=match.startDate?.year||null;
