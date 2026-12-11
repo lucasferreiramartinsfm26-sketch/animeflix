@@ -325,29 +325,38 @@ async function enrichAnimeMetadata(){
       return;
     }
     const queryFields='title { romaji english native } synonyms genres startDate { year }';
-    for(let offset=0;offset<pending.length;offset+=20){
-      const batch=pending.slice(offset,offset+20);
+    for(let offset=0;offset<pending.length;offset+=5){
+      const batch=pending.slice(offset,offset+5);
       progress.textContent="Consultando AniList: "+Math.min(offset+batch.length,pending.length)+"/"+pending.length+" animes...";
       const aliases=batch.map((anime,index)=>
         "a"+index+": Page(perPage: 10) { media(search: "+JSON.stringify(anime.title)+", type: ANIME, isAdult: false) { "+queryFields+" } }"
       ).join("\n");
       let payload;
       try{
-        const response=await fetch("https://graphql.anilist.co",{
-          method:"POST",
-          headers:{"Content-Type":"application/json","Accept":"application/json"},
-          body:JSON.stringify({query:"query { "+aliases+" }"})
-        });
-        if(!response.ok){
-          if(response.status===429)throw new Error("AniList limitou temporariamente as consultas (HTTP 429). Aguarde alguns minutos e tente novamente.");
-          throw new Error("AniList respondeu HTTP "+response.status);
+        let response=null;
+        for(let attempt=0;attempt<4;attempt++){
+          response=await fetch("https://graphql.anilist.co",{
+            method:"POST",
+            headers:{"Content-Type":"application/json","Accept":"application/json"},
+            body:JSON.stringify({query:"query { "+aliases+" }"})
+          });
+          if(response.status!==429)break;
+          const retryAfter=Number(response.headers.get("Retry-After"));
+          const waitMs=Number.isFinite(retryAfter)&&retryAfter>0
+            ?Math.max(5000,retryAfter*1000)
+            :Math.min(60000,15000*Math.pow(2,attempt));
+          progress.textContent="AniList pediu uma pausa. Retomando este grupo em "+Math.ceil(waitMs/1000)+" segundos...";
+          await new Promise(resolve=>setTimeout(resolve,waitMs));
+        }
+        if(!response||!response.ok){
+          if(response?.status===429)throw new Error("AniList manteve o limite de consultas (HTTP 429) após as tentativas automáticas.");
+          throw new Error("AniList respondeu HTTP "+(response?.status||"sem resposta"));
         }
         payload=await response.json();
         if(payload.errors?.length)throw new Error(payload.errors[0].message||"Erro retornado pelo AniList.");
       }catch(error){
         failed+=batch.length;
         if(errors.length<3)errors.push(error.message||String(error));
-        if(String(error.message||"").includes("429"))break;
         processed+=batch.length;
         continue;
       }
@@ -387,7 +396,7 @@ async function enrichAnimeMetadata(){
           }
         }
       }
-      if(offset+batch.length<pending.length)await new Promise(resolve=>setTimeout(resolve,2200));
+      if(offset+batch.length<pending.length)await new Promise(resolve=>setTimeout(resolve,3500));
     }
     progress.textContent="Catálogo concluído: "+updated+" atualizado(s), "+notFound+" sem correspondência e "+failed+" falha(s), de "+pending.length+" pendente(s)."+
       (errors.length?" Detalhes: "+errors.slice(0,3).join(" | "):"");
