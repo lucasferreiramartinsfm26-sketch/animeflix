@@ -338,7 +338,7 @@ async function searchKitsuAnime(title){
     params.set("filter[text]",title);
     params.set("page[limit]","20");
     params.set("include","categories");
-    params.set("fields[anime]","titles,startDate");
+    params.set("fields[anime]","titles,startDate,categories");
     params.set("fields[categories]","title");
     let response=await fetch("https://kitsu.io/api/edge/anime?"+params.toString(),{
       headers:{Accept:"application/vnd.api+json"}
