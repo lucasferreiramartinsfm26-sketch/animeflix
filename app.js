@@ -371,7 +371,7 @@ async function searchKitsuAnime(title){
     const categoryIds=best.relationships?.categories?.data||[];
     const genres=[...new Set(categoryIds.map(item=>included.get(String(item.id))).filter(Boolean))];
     const date=best.attributes?.startDate||"";
-    const year=/^\\d{4}/.test(date)?Number(date.slice(0,4)):null;
+    const year=/^\d{4}/.test(date)?Number(date.slice(0,4)):null;
     return {genres,year};
   }catch(error){
     return null;
