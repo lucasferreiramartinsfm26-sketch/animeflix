@@ -332,6 +332,51 @@ function animeTitleSimilarity(a,b){
   }
   return 1-previous[b.length]/Math.max(a.length,b.length);
 }
+async function searchKitsuAnime(title){
+  try{
+    const params=new URLSearchParams();
+    params.set("filter[text]",title);
+    params.set("page[limit]","20");
+    params.set("include","categories");
+    params.set("fields[anime]","titles,startDate");
+    params.set("fields[categories]","title");
+    let response=await fetch("https://kitsu.io/api/edge/anime?"+params.toString(),{
+      headers:{Accept:"application/vnd.api+json"}
+    });
+    if(response.status===429){
+      await new Promise(resolve=>setTimeout(resolve,2500));
+      response=await fetch("https://kitsu.io/api/edge/anime?"+params.toString(),{
+        headers:{Accept:"application/vnd.api+json"}
+      });
+    }
+    if(!response.ok)return null;
+    const payload=await response.json();
+    const targets=animeTitleVariants(title);
+    let best=null,bestScore=0;
+    for(const item of payload.data||[]){
+      const attrs=item.attributes||{};
+      const names=[attrs.titles?.en,attrs.titles?.en_jp,attrs.titles?.ja_jp,...(attrs.abbreviatedTitles||[])].filter(Boolean);
+      for(const name of names){
+        const candidate=normalizeAnimeTitle(name);
+        const exact=targets.includes(candidate);
+        const score=exact?1:Math.max(...targets.map(target=>animeTitleSimilarity(target,candidate)));
+        if(score>bestScore){bestScore=score;best=item;}
+      }
+    }
+    if(!best||bestScore<0.92)return null;
+    const included=new Map((payload.included||[])
+      .filter(item=>item.type==="categories")
+      .map(item=>[String(item.id),item.attributes?.title])
+      .filter(entry=>entry[1]));
+    const categoryIds=best.relationships?.categories?.data||[];
+    const genres=[...new Set(categoryIds.map(item=>included.get(String(item.id))).filter(Boolean))];
+    const date=best.attributes?.startDate||"";
+    const year=/^\\d{4}/.test(date)?Number(date.slice(0,4)):null;
+    return {genres,year};
+  }catch(error){
+    return null;
+  }
+}
 async function enrichAnimeMetadata(){
   const button=document.getElementById("enrichAnimeButton");
   const progress=document.getElementById("enrichProgress");
@@ -405,9 +450,14 @@ async function enrichAnimeMetadata(){
           }
           if(bestScore>=0.90)match=best;
         }
-        if(!match){notFound++;processed++;continue;}
-        const genres=Array.isArray(match.genres)?match.genres.filter(Boolean):[];
-        const year=match.startDate?.year||null;
+        let genres=Array.isArray(match?.genres)?match.genres.filter(Boolean):[];
+        let year=match?.startDate?.year||null;
+        if(!genres.length&&!year){
+          progress.textContent="Buscando fonte alternativa (Kitsu): "+(processed+1)+"/"+pending.length+" — "+anime.title;
+          const alternate=await searchKitsuAnime(anime.title);
+          if(alternate){genres=alternate.genres||[];year=alternate.year||null;}
+          await new Promise(resolve=>setTimeout(resolve,900));
+        }
         const patch={};
         if((!Array.isArray(anime.genres)||!anime.genres.length)&&genres.length)patch.genres=genres;
         if(!anime.release_year&&year)patch.release_year=year;
