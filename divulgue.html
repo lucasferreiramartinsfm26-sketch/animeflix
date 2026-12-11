@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Conheça o AnimeFlix: descubra títulos, explore o catálogo e organize seus animes favoritos.">
+  <meta name="theme-color" content="#090d14">
+  <title>AnimeFlix — Seu próximo anime começa aqui</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#090d14;color:#f4f7fb;font-family:Arial,Helvetica,sans-serif;line-height:1.6}
+    .wrap{width:min(1080px,92%);margin:auto}.top{padding:24px 0;display:flex;justify-content:space-between;align-items:center}
+    .brand{font-size:1.35rem;font-weight:800;letter-spacing:.5px}.brand span{color:#21d4b4}
+    a{color:inherit}.top a{color:#b9c5d3;text-decoration:none}
+    .hero{padding:85px 0 75px;text-align:center;background:radial-gradient(ellipse at 50% 0%,#123c3b 0%,#090d14 65%)}
+    .tag{display:inline-block;border:1px solid #236e68;color:#72ead8;border-radius:30px;padding:6px 14px;font-size:.85rem}
+    h1{font-size:clamp(2.4rem,7vw,4.8rem);line-height:1.08;margin:22px auto;max-width:850px}
+    h1 span{color:#36dfc1}.lead{color:#bdc8d5;font-size:1.15rem;max-width:680px;margin:0 auto 30px}
+    .btn{display:inline-block;background:#22cdb1;color:#061512;text-decoration:none;font-weight:800;padding:14px 25px;border-radius:9px}
+    .features{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;padding:55px 0}
+    .feature{background:#111a25;border:1px solid #263443;border-radius:14px;padding:23px}
+    .feature h2{font-size:1.15rem;margin:0 0 8px}.feature p{color:#aebdca;margin:0}
+    .note{color:#9eacba;text-align:center;font-size:.9rem;padding:0 0 35px}
+    footer{border-top:1px solid #263443;padding:24px 0;color:#91a0af;text-align:center;font-size:.9rem}
+    @media(max-width:600px){.hero{padding:65px 0 55px}.top{padding:18px 0}}
+  </style>
+</head>
+<body>
+  <header class="wrap top">
+    <div class="brand">Anime<span>Flix</span></div>
+    <a href="index.html">Abrir aplicativo ↗</a>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <span class="tag">Explore o universo dos animes</span>
+        <h1>Seu próximo anime <span>começa aqui.</span></h1>
+        <p class="lead">Descubra títulos, pesquise no catálogo, conheça detalhes e mantenha seus animes favoritos organizados em um só lugar.</p>
+        <a class="btn" href="index.html">Explorar o AnimeFlix</a>
+      </div>
+    </section>
+    <section class="wrap features">
+      <article class="feature"><h2>Descubra</h2><p>Explore o catálogo e encontre títulos para conhecer.</p></article>
+      <article class="feature"><h2>Pesquise</h2><p>Use a busca e os filtros para localizar seus animes.</p></article>
+      <article class="feature"><h2>Guarde seus favoritos</h2><p>Entre na sua conta e organize os títulos de que mais gosta.</p></article>
+    </section>
+    <p class="wrap note">A disponibilidade de episódios depende de fontes próprias ou devidamente licenciadas. Nem todos os títulos possuem reprodução disponível.</p>
+  </main>
+  <footer><div class="wrap">AnimeFlix · Descubra. Explore. Favorite.</div></footer>
+</body>
+</html>
