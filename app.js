@@ -76,7 +76,8 @@ async function showDetails(id){
   }
   const {data:rights,error:rightsError}=await client.from("anime_rights_sources")
     .select("source_name,source_url,rights_holder,territory,permission_evidence_url")
-    .eq("anime_id",id).eq("license_status","authorized").not("permission_evidence_url","is",null);
+    .eq("anime_id",id).eq("license_status","authorized").not("permission_evidence_url","is",null)
+    .or("territory.ilike.%Brasil%,territory.ilike.%Mundial%,territory.ilike.%Worldwide%");
   if(rightsError||!rights?.length){
     episodeList.textContent="A reprodução está indisponível até a confirmação da licença do titular.";
     rightsBox.textContent="Ainda não existe autorização documentada para este título.";
@@ -548,16 +549,36 @@ async function saveAdminRightsSource(event){
 async function saveAdminEpisode(event){
   event.preventDefault();
   const message=document.getElementById("adminMessage");
+  const animeId=document.getElementById("adminEpisodeAnime").value;
+  const shouldPublish=document.getElementById("adminEpisodePublish").checked;
+  if(shouldPublish){
+    const {data:rights,error:rightsError}=await client.from("anime_rights_sources")
+      .select("id")
+      .eq("anime_id",animeId)
+      .eq("license_status","authorized")
+      .not("permission_evidence_url","is",null)
+      .or("territory.ilike.%Brasil%,territory.ilike.%Mundial%,territory.ilike.%Worldwide%")
+      .limit(1);
+    if(rightsError){
+      message.textContent="Não foi possível conferir a autorização. O episódio não foi publicado.";
+      console.warn("Falha ao conferir licença:",rightsError.message);
+      return;
+    }
+    if(!rights?.length){
+      message.textContent="Publicação bloqueada: registre primeiro uma autorização documentada válida para o Brasil ou mundial.";
+      return;
+    }
+  }
   const payload={
-    anime_id:document.getElementById("adminEpisodeAnime").value,
+    anime_id:animeId,
     season_number:Number(document.getElementById("adminEpisodeSeason").value),
     episode_number:Number(document.getElementById("adminEpisodeNumber").value),
     title:document.getElementById("adminEpisodeTitle").value.trim(),
     video_url:document.getElementById("adminEpisodeVideo").value.trim()||null,
-    is_published:document.getElementById("adminEpisodePublish").checked
+    is_published:shouldPublish
   };
   const {error}=await client.from("episodes").insert(payload);
-  message.textContent=error?"Erro ao salvar episódio: "+error.message:"Episódio cadastrado com sucesso!";
+  message.textContent=error?"Erro ao salvar episódio: "+error.message:(shouldPublish?"Episódio cadastrado e publicado.":"Episódio salvo como rascunho. Ainda não aparece ao público.");
   if(!error)event.target.reset();
 }
 
