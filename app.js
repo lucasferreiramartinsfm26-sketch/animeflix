@@ -74,8 +74,8 @@ async function showDetails(id){
     legalSearch.rel="noopener noreferrer";
     episodeList.before(legalSearch);
   }
-  legalSearch.href="https://www.justwatch.com/br/busca?q="+encodeURIComponent(a.title||"");
-  legalSearch.textContent="Encontrar onde assistir oficialmente no Brasil ↗";
+  legalSearch.href="https://www.justwatch.com/br";
+  legalSearch.textContent="Buscar onde assistir oficialmente no Brasil ↗";
   episodeList.textContent="Carregando episódios...";
   detailsDialog.showModal();
   let rightsBox=document.getElementById("dialogRights");
