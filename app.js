@@ -65,6 +65,17 @@ async function showDetails(id){
   $("#dialogTitle").textContent=a.title;
   $("#dialogDescription").textContent=a.synopsis||a.description||"";
   const episodeList=$("#dialogEpisodes");
+  let legalSearch=document.getElementById("legalWatchSearch");
+  if(!legalSearch){
+    legalSearch=document.createElement("a");
+    legalSearch.id="legalWatchSearch";
+    legalSearch.className="legal-watch-link";
+    legalSearch.target="_blank";
+    legalSearch.rel="noopener noreferrer";
+    episodeList.before(legalSearch);
+  }
+  legalSearch.href="https://www.justwatch.com/br/busca?q="+encodeURIComponent(a.title||"");
+  legalSearch.textContent="Encontrar onde assistir oficialmente no Brasil ↗";
   episodeList.textContent="Carregando episódios...";
   detailsDialog.showModal();
   let rightsBox=document.getElementById("dialogRights");
