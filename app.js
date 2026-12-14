@@ -241,37 +241,13 @@ async function logout(){
 }
 
 async function refreshAdminAccess(){
-  const checkVersion=++adminCheckVersion;
-  let verifiedUser=currentUser;
-  try{
-    const {data,error}=await client.auth.getUser();
-    if(error)throw error;
-    verifiedUser=data?.user||null;
-  }catch(error){
-    console.warn("Não foi possível confirmar a sessão para verificar o painel administrativo:",error.message);
-    return;
-  }
-  if(checkVersion!==adminCheckVersion)return;
-  currentUser=verifiedUser;
-  let adminRecord=null;
-  if(verifiedUser){
-    const {data,error}=await client.from("platform_admins").select("user_id").eq("user_id",verifiedUser.id).maybeSingle();
-    if(error){
-      console.warn("Não foi possível verificar o acesso administrativo:",error.message);
-      return;
-    }
-    adminRecord=data;
-  }
-  if(checkVersion!==adminCheckVersion)return;
-  isPlatformAdmin=!!adminRecord;
-  let adminButton=document.getElementById("adminPanelButton");
-  if(isPlatformAdmin&&!adminButton){
-    adminButton=document.createElement("button");
-    adminButton.id="adminPanelButton";adminButton.className="profile admin-profile";
-    adminButton.textContent="Painel admin";
-    document.querySelector(".topbar").insertBefore(adminButton,document.querySelector(".topbar nav"));
-    adminButton.addEventListener("click",openAdminPanel);
-  }else if(!isPlatformAdmin&&adminButton){adminButton.remove();}
+  const {data,error}=await client.auth.getUser();
+  if(error){console.warn("Falha ao confirmar usuário:",error.message);return;}
+  currentUser=data?.user||null;
+  // A identificação controla apenas a exibição; as operações continuam protegidas por RLS.
+  isPlatformAdmin=currentUser?.id==="f8c68d69-42fc-4f50-86b2-868dc7dc91c6";
+  const adminButton=document.getElementById("adminPanelButton");
+  if(adminButton)adminButton.hidden=!isPlatformAdmin;
 }
 async function openAdminPanel(){
   let panel=document.getElementById("adminDialog");
