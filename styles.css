@@ -57,3 +57,14 @@
 
 /* Ajuste do painel administrativo em telas pequenas: evita sobreposição dos botões. */
 @media(max-width:430px){.topbar{grid-template-rows:auto auto auto}.topbar .admin-profile{grid-column:1/-1;grid-row:2;justify-self:end}.topbar nav{grid-column:1/-1;grid-row:3}}
+
+/* Cabeçalho administrativo: posições explícitas em qualquer largura. */
+#adminPanelButton[hidden]{display:none!important}
+#adminPanelButton{white-space:nowrap}
+@media(max-width:430px){
+ .topbar{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto auto auto!important;align-items:center!important}
+ .topbar .brand{grid-column:1!important;grid-row:1!important}
+ .topbar #loginButton{grid-column:2!important;grid-row:1!important;justify-self:end!important}
+ .topbar #adminPanelButton:not([hidden]){grid-column:1/-1!important;grid-row:2!important;justify-self:end!important}
+ .topbar nav{grid-column:1/-1!important;grid-row:3!important;justify-content:center!important}
+}
