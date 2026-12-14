@@ -610,15 +610,18 @@ async function saveAdminEpisodesBulk(){
   const invalid=rows.find(row=>!Number.isInteger(row.number)||row.number<1||!row.title||
     (row.video_url&&!/^https:\/\//i.test(row.video_url)));
   if(invalid){message.textContent="Confira a linha "+invalid.line+": use número | título | URL HTTPS opcional.";return;}
+  const seen=new Set();
+  const repeated=rows.find(row=>seen.has(row.number)||!seen.add(row.number));
+  if(repeated){message.textContent="O episódio "+repeated.number+" aparece mais de uma vez na lista. Deixe cada número apenas uma vez.";return;}
   const selected=document.getElementById("adminEpisodeAnime");
   const animeName=selected.options[selected.selectedIndex]?.textContent||"anime selecionado";
   if(!confirm("Salvar "+rows.length+" episódio(s) como rascunho em "+animeName+"?"))return;
   const button=document.getElementById("saveEpisodesBulk");button.disabled=true;
   message.textContent="Salvando "+rows.length+" episódio(s)...";
   const payload=rows.map(row=>({anime_id:animeId,season_number:Number(document.getElementById("adminEpisodeSeason").value)||1,episode_number:row.number,title:row.title,video_url:row.video_url,is_published:false}));
-  const {error}=await client.from("episodes").insert(payload);
+  const {error}=await client.from("episodes").upsert(payload,{onConflict:"anime_id,season_number,episode_number"});
   if(error){message.textContent="Não foi possível salvar: "+error.message;}
-  else{message.textContent=rows.length+" episódio(s) salvos como rascunho para "+animeName+".";document.getElementById("adminEpisodesBulk").value="";}
+  else{message.textContent=rows.length+" episódio(s) inseridos/atualizados como rascunho para "+animeName+".";document.getElementById("adminEpisodesBulk").value="";}
   button.disabled=false;
 }
 async function saveAdminEpisode(event){
