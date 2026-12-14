@@ -618,7 +618,7 @@ async function saveAdminEpisodesBulk(){
   if(!confirm("Salvar "+rows.length+" episódio(s) como rascunho em "+animeName+"?"))return;
   const button=document.getElementById("saveEpisodesBulk");button.disabled=true;
   message.textContent="Salvando "+rows.length+" episódio(s)...";
-  const payload=rows.map(row=>({anime_id:animeId,season_number:Number(document.getElementById("adminEpisodeSeason").value)||1,episode_number:row.number,title:row.title,video_url:row.video_url,is_published:false}));
+  const payload=rows.map(row=>({anime_id:animeId,season_number:Number(document.getElementById("adminEpisodeSeason").value)||1,episode_number:row.number,title:row.title,video_url:row.video_url}));
   const {error}=await client.from("episodes").upsert(payload,{onConflict:"anime_id,season_number,episode_number"});
   if(error){message.textContent="Não foi possível salvar: "+error.message;}
   else{message.textContent=rows.length+" episódio(s) inseridos/atualizados como rascunho para "+animeName+".";document.getElementById("adminEpisodesBulk").value="";}
