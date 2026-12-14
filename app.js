@@ -303,6 +303,10 @@ async function openAdminPanel(){
         <label for="rightsNotes">Observações</label><textarea id="rightsNotes" rows="2"></textarea>
         <button class="primary-button auth-submit" type="submit">Salvar fonte e licença</button>
       </form>
+      <hr class="admin-divider">
+      <h3>Inscrições de criadores</h3>
+      <button class="primary-button auth-submit" type="button" id="refreshCreatorSubmissions">Atualizar inscrições</button>
+      <div id="creatorAdminList" class="creator-submission-list"></div>
     `;
     document.body.appendChild(panel);
     document.getElementById("closeAdmin").addEventListener("click",()=>panel.close());
@@ -310,8 +314,10 @@ async function openAdminPanel(){
     document.getElementById("episodeAdminForm").addEventListener("submit",saveAdminEpisode);
     document.getElementById("rightsAdminForm").addEventListener("submit",saveAdminRightsSource);
     document.getElementById("enrichAnimeButton").addEventListener("click",enrichAnimeMetadata);
+    document.getElementById('refreshCreatorSubmissions').addEventListener('click',loadCreatorSubmissionsForAdmin);
   }
   await fillAdminAnimeSelect();
+  await loadCreatorSubmissionsForAdmin();
   panel.showModal();
 }
 async function loadMyCreatorSubmissions(){
@@ -336,6 +342,15 @@ async function submitCreatorWork(event){
   if(result.error){msg.textContent='Não foi possível enviar: '+result.error.message;return;}
   msg.textContent='Obra enviada para análise. Ela não será publicada automaticamente.';
   event.target.reset();await loadMyCreatorSubmissions();
+}
+async function loadCreatorSubmissionsForAdmin(){
+ const list=document.getElementById('creatorAdminList');if(!list)return;
+ list.textContent='Carregando inscrições...';
+ const result=await client.from('creator_submissions').select('id,creator_name,contact_email,work_title,work_description,work_url,status').order('created_at',{ascending:false}).limit(100);
+ if(result.error){list.textContent='Erro: '+result.error.message;return;}
+ if(!result.data||!result.data.length){list.textContent='Nenhuma obra enviada ainda.';return;}
+ list.innerHTML=result.data.map(x=>'<article class="creator-review-card"><strong>'+escapeHtml(x.work_title)+'</strong><p>'+escapeHtml(x.creator_name)+' · '+escapeHtml(x.contact_email)+'</p><p>'+escapeHtml(x.work_description)+'</p><p><a href="'+escapeAttr(x.work_url)+'" target="_blank" rel="noopener noreferrer">Abrir obra ↗</a></p>'+(x.status==='pending'?'<button type="button" data-review="approved" data-id="'+escapeAttr(x.id)+'">Aprovar</button> <button type="button" data-review="rejected" data-id="'+escapeAttr(x.id)+'">Rejeitar</button>':'<small>Status: '+escapeHtml(x.status)+'</small>')+'</article>').join('');
+ list.querySelectorAll('[data-review]').forEach(b=>b.addEventListener('click',async()=>{const r=await client.from('creator_submissions').update({status:b.dataset.review}).eq('id',b.dataset.id);if(r.error){alert(r.error.message);return;}loadCreatorSubmissionsForAdmin();}));
 }
 function normalizeAnimeTitle(value){
   return String(value||"").normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("en").replace(/[^a-z0-9]/g,"");
