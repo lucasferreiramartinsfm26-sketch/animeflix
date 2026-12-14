@@ -602,13 +602,13 @@ async function saveAdminEpisodesBulk(){
   const raw=document.getElementById("adminEpisodesBulk").value.trim();
   if(!animeId){message.textContent="Selecione o anime antes de continuar.";return;}
   if(!raw){message.textContent="Cole a lista de episódios.";return;}
-  const rows=raw.split(/\\r?\\n/).map((line,index)=>{
+  const rows=raw.split(/\r?\n/).map((line,index)=>{
     const parts=line.split("|").map(value=>value.trim());
     const number=Number(parts[0]);
     return {line:index+1,number,title:parts[1]||"",video_url:parts[2]||null};
   });
   const invalid=rows.find(row=>!Number.isInteger(row.number)||row.number<1||!row.title||
-    (row.video_url&&!/^https:\\/\\//i.test(row.video_url)));
+    (row.video_url&&!/^https:\/\//i.test(row.video_url)));
   if(invalid){message.textContent="Confira a linha "+invalid.line+": use número | título | URL HTTPS opcional.";return;}
   const selected=document.getElementById("adminEpisodeAnime");
   const animeName=selected.options[selected.selectedIndex]?.textContent||"anime selecionado";
