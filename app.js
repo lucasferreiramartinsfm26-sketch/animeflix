@@ -17,6 +17,7 @@ let currentUser = null;
 let favoriteIds = new Set();
 let authMode = "login";
 let isPlatformAdmin = false;
+let adminCheckVersion = 0;
 
 const $ = (selector) => document.querySelector(selector);
 const grid=$("#animeGrid"), search=$("#searchInput"), filter=$("#genreFilter");
@@ -240,12 +241,29 @@ async function logout(){
 }
 
 async function refreshAdminAccess(){
-  isPlatformAdmin=false;
-  if(currentUser){
-    const {data,error}=await client.from("platform_admins").select("user_id").eq("user_id",currentUser.id).maybeSingle();
-    if(error) console.warn("Não foi possível verificar o acesso administrativo:",error.message);
-    isPlatformAdmin=!error&&!!data;
+  const checkVersion=++adminCheckVersion;
+  let verifiedUser=currentUser;
+  try{
+    const {data,error}=await client.auth.getUser();
+    if(error)throw error;
+    verifiedUser=data?.user||null;
+  }catch(error){
+    console.warn("Não foi possível confirmar a sessão para verificar o painel administrativo:",error.message);
+    return;
   }
+  if(checkVersion!==adminCheckVersion)return;
+  currentUser=verifiedUser;
+  let adminRecord=null;
+  if(verifiedUser){
+    const {data,error}=await client.from("platform_admins").select("user_id").eq("user_id",verifiedUser.id).maybeSingle();
+    if(error){
+      console.warn("Não foi possível verificar o acesso administrativo:",error.message);
+      return;
+    }
+    adminRecord=data;
+  }
+  if(checkVersion!==adminCheckVersion)return;
+  isPlatformAdmin=!!adminRecord;
   let adminButton=document.getElementById("adminPanelButton");
   if(isPlatformAdmin&&!adminButton){
     adminButton=document.createElement("button");
