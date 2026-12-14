@@ -6,11 +6,12 @@
   <meta name="theme-color" content="#090b12">
   <meta name="description" content="AnimeFlix — descubra animes, explore gêneros e organize seus favoritos.">
   <title>AnimeFlix — Catálogo de animes</title>
-  <link rel="stylesheet" href="styles.css?v=admin-mobile-20261214-3">
+  <link rel="stylesheet" href="styles.css?v=admin-static-20261214-3">
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="#inicio" aria-label="AnimeFlix início"><span class="brand-mark">A</span>Anime<span>Flix</span></a>
+    <button class="profile admin-profile" id="adminPanelButton" type="button" hidden>Painel admin</button>
     <nav aria-label="Navegação principal"><a href="#inicio">Início</a><a href="#catalogo">Catálogo</a><a href="#sobre">Sobre</a><a href="#criadores">Criadores</a></nav>
     <button class="profile" id="loginButton" type="button" onclick="(function(d){if(d && !d.open){if(typeof d.showModal==='function')d.showModal();else d.setAttribute('open','')}})(document.getElementById('loginDialog'))">Entrar</button>
   </header>
@@ -75,7 +76,7 @@
           }
           window.animeFlixLoadState = "carregando aplicativo";
           const app = document.createElement("script");
-          app.src = "app.js?v=admin-check-20261214-2";
+          app.src = "app.js?v=admin-static-20261214-3";
           app.onload = function () {
             const message = document.getElementById("authMessage");
             if (!window.animeFlixReady && message) {
