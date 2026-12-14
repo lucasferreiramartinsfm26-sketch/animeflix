@@ -11,7 +11,7 @@
 <body>
   <header class="topbar">
     <a class="brand" href="#inicio" aria-label="AnimeFlix início"><span class="brand-mark">A</span>Anime<span>Flix</span></a>
-    <nav aria-label="Navegação principal"><a href="#inicio">Início</a><a href="#catalogo">Catálogo</a><a href="#sobre">Sobre</a></nav>
+    <nav aria-label="Navegação principal"><a href="#inicio">Início</a><a href="#catalogo">Catálogo</a><a href="#sobre">Sobre</a><a href="#criadores">Criadores</a></nav>
     <button class="profile" id="loginButton" type="button" onclick="(function(d){if(d && !d.open){if(typeof d.showModal==='function')d.showModal();else d.setAttribute('open','')}})(document.getElementById('loginDialog'))">Entrar</button>
   </header>
   <main>
@@ -30,7 +30,7 @@
       <div class="anime-grid" id="animeGrid"></div>
       <p class="empty-state" id="emptyState" hidden>Nenhum título encontrado. Tente outra busca.</p>
     </section>
-    <section class="about section" id="sobre"><p class="eyebrow">ANIMEFLIX</p><h2>Seu próximo mundo favorito está esperando.</h2><p>O catálogo demonstrativo será substituído por títulos adicionados com autorização dos titulares ou por fontes licenciadas. A plataforma não hospeda nem distribui episódios sem licença.</p></section>
+    <section class="about section" id="sobre"><p class="eyebrow">ANIMEFLIX</p><h2>Seu próximo mundo favorito está esperando.</h2><p>O catálogo demonstrativo será substituído por títulos adicionados com autorização dos titulares ou por fontes licenciadas. A plataforma não hospeda nem distribui episódios sem licença.</p></section><section class="creator-section section" id="criadores"><p class="eyebrow">ANIMEFLIX PARA CRIADORES</p><h2>Tem uma animação original?</h2><p>Envie sua obra para avaliação. Só aceitamos conteúdos que você tenha direito de apresentar. Nenhuma obra é publicada automaticamente.</p><button class="primary-button" id="openCreatorForm" type="button">Enviar minha obra</button></section>
   </main>
   <footer><a class="brand" href="#inicio"><span class="brand-mark">A</span>Anime<span>Flix</span></a><span>© <span id="year"></span> AnimeFlix</span><nav aria-label="Informações legais"><a href="divulgue.html">Conheça o AnimeFlix</a> · <a href="privacidade.html">Privacidade</a> · <a href="termos.html">Termos de uso</a></nav></footer>
   <dialog id="animeDialog"><button class="dialog-close" id="closeDialog" aria-label="Fechar">×</button><p class="eyebrow" id="dialogGenre"></p><h2 id="dialogTitle"></h2><p id="dialogDescription"></p><h3 class="episodes-heading">Episódios disponíveis</h3><div id="dialogEpisodes" class="episode-list" aria-live="polite">Carregando episódios...</div><p class="dialog-note">A reprodução é disponibilizada somente por links de conteúdo próprio ou licenciado.</p></dialog>
@@ -47,6 +47,7 @@
     <p class="auth-message" id="authMessage" role="status"></p>
     <button class="logout-button" id="logoutButton" hidden>Sair da conta</button>
   </dialog>
+<dialog id="creatorDialog"><button class="dialog-close" id="closeCreatorDialog" aria-label="Fechar">×</button><p class="eyebrow">ÁREA DE CRIADORES</p><h2>Enviar uma obra</h2><p>O envio será analisado e não garante publicação.</p><form id="creatorSubmissionForm" class="auth-form"><label for="creatorName">Nome ou nome artístico</label><input id="creatorName" required minlength="2" maxlength="120"><label for="creatorEmail">E-mail de contato</label><input id="creatorEmail" type="email" required maxlength="254"><label for="creatorWorkTitle">Nome da obra</label><input id="creatorWorkTitle" required minlength="2" maxlength="160"><label for="creatorWorkDescription">Descrição</label><textarea id="creatorWorkDescription" rows="4" required minlength="20" maxlength="3000"></textarea><label for="creatorWorkUrl">Link da obra (HTTPS)</label><input id="creatorWorkUrl" type="url" required placeholder="https://..."><label for="creatorPortfolioUrl">Portfólio (opcional)</label><input id="creatorPortfolioUrl" type="url" placeholder="https://..."><label class="admin-check"><input id="creatorRightsConfirmed" type="checkbox" required> Confirmo que tenho os direitos necessários sobre esta obra e autorização para enviá-la para avaliação.</label><button class="primary-button auth-submit" type="submit">Enviar para análise</button></form><p class="auth-message" id="creatorFormMessage" role="status"></p><h3>Meus envios</h3><div id="myCreatorSubmissions">Entre na sua conta para consultar seus envios.</div></dialog>
   <script>
     (function () {
       window.animeFlixLoadState = "iniciando carregamento";
