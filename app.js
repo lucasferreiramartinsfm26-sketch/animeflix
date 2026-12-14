@@ -243,6 +243,7 @@ async function refreshAdminAccess(){
   isPlatformAdmin=false;
   if(currentUser){
     const {data,error}=await client.from("platform_admins").select("user_id").eq("user_id",currentUser.id).maybeSingle();
+    if(error) console.warn("Não foi possível verificar o acesso administrativo:",error.message);
     isPlatformAdmin=!error&&!!data;
   }
   let adminButton=document.getElementById("adminPanelButton");
@@ -657,7 +658,7 @@ client.auth.onAuthStateChange((event,session)=>{
   else if(event==="SIGNED_OUT") currentUser=null;
   else if(!currentUser) currentUser=null;
   updateAccountUI();
-  setTimeout(()=>loadFavorites(),0);
+  setTimeout(()=>{refreshAdminAccess();loadFavorites();},0);
 });
 $("#year").textContent=new Date().getFullYear();
-(async()=>{await loadCatalog();await refreshUser();render();})();
+(async()=>{await refreshUser();await loadCatalog();render();})();
