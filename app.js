@@ -247,7 +247,7 @@ async function refreshAdminAccess(){
   // A identificação controla apenas a exibição; as operações continuam protegidas por RLS.
   isPlatformAdmin=currentUser?.id==="f8c68d69-42fc-4f50-86b2-868dc7dc91c6";
   const adminButton=document.getElementById("adminPanelButton");
-  if(adminButton)adminButton.hidden=!isPlatformAdmin;
+  if(adminButton){adminButton.hidden=!isPlatformAdmin;if(!adminButton.dataset.bound){adminButton.addEventListener("click",openAdminPanel);adminButton.dataset.bound="1";}}
 }
 async function openAdminPanel(){
   let panel=document.getElementById("adminDialog");
