@@ -284,6 +284,11 @@ async function openAdminPanel(){
         <label class="admin-check"><input id="adminEpisodePublish" type="checkbox"> Publicar episódio</label>
         <button class="primary-button auth-submit" type="submit">Salvar episódio</button>
       </form>
+      <h4>Cadastro em lote (vários episódios)</h4>
+      <p>Selecione o anime acima e cole uma linha por episódio no formato: número | título | URL HTTPS opcional. Exemplo: 1 | Episódio piloto | https://...</p>
+      <label for="adminEpisodesBulk">Lista de episódios</label><textarea id="adminEpisodesBulk" rows="6" placeholder="1 | Episódio 1&#10;2 | Episódio 2"></textarea>
+      <button class="primary-button auth-submit" type="button" id="saveEpisodesBulk">Salvar todos como rascunho</button>
+      <p class="auth-message" id="bulkEpisodesMessage" role="status"></p>
       <hr class="admin-divider">
       <h3>Registrar fonte e licença</h3>
       <p>Use somente autorização real do titular. Informar a fonte ou dar créditos não substitui uma licença.</p>
@@ -307,6 +312,7 @@ async function openAdminPanel(){
     document.getElementById("closeAdmin").addEventListener("click",()=>panel.close());
     document.getElementById("animeAdminForm").addEventListener("submit",saveAdminAnime);
     document.getElementById("episodeAdminForm").addEventListener("submit",saveAdminEpisode);
+    document.getElementById("saveEpisodesBulk").addEventListener("click",saveAdminEpisodesBulk);
     document.getElementById("rightsAdminForm").addEventListener("submit",saveAdminRightsSource);
     document.getElementById("enrichAnimeButton").addEventListener("click",enrichAnimeMetadata);
     document.getElementById('refreshCreatorSubmissions').addEventListener('click',loadCreatorSubmissionsForAdmin);
@@ -589,6 +595,31 @@ async function saveAdminRightsSource(event){
   const message=document.getElementById("adminMessage");
   message.textContent=error?"Erro ao salvar fonte/licença: "+error.message:"Fonte e situação da licença salvas.";
   if(!error)event.target.reset();
+}
+async function saveAdminEpisodesBulk(){
+  const message=document.getElementById("bulkEpisodesMessage");
+  const animeId=document.getElementById("adminEpisodeAnime").value;
+  const raw=document.getElementById("adminEpisodesBulk").value.trim();
+  if(!animeId){message.textContent="Selecione o anime antes de continuar.";return;}
+  if(!raw){message.textContent="Cole a lista de episódios.";return;}
+  const rows=raw.split(/\\r?\\n/).map((line,index)=>{
+    const parts=line.split("|").map(value=>value.trim());
+    const number=Number(parts[0]);
+    return {line:index+1,number,title:parts[1]||"",video_url:parts[2]||null};
+  });
+  const invalid=rows.find(row=>!Number.isInteger(row.number)||row.number<1||!row.title||
+    (row.video_url&&!/^https:\\/\\//i.test(row.video_url)));
+  if(invalid){message.textContent="Confira a linha "+invalid.line+": use número | título | URL HTTPS opcional.";return;}
+  const selected=document.getElementById("adminEpisodeAnime");
+  const animeName=selected.options[selected.selectedIndex]?.textContent||"anime selecionado";
+  if(!confirm("Salvar "+rows.length+" episódio(s) como rascunho em "+animeName+"?"))return;
+  const button=document.getElementById("saveEpisodesBulk");button.disabled=true;
+  message.textContent="Salvando "+rows.length+" episódio(s)...";
+  const payload=rows.map(row=>({anime_id:animeId,season_number:Number(document.getElementById("adminEpisodeSeason").value)||1,episode_number:row.number,title:row.title,video_url:row.video_url,is_published:false}));
+  const {error}=await client.from("episodes").insert(payload);
+  if(error){message.textContent="Não foi possível salvar: "+error.message;}
+  else{message.textContent=rows.length+" episódio(s) salvos como rascunho para "+animeName+".";document.getElementById("adminEpisodesBulk").value="";}
+  button.disabled=false;
 }
 async function saveAdminEpisode(event){
   event.preventDefault();
