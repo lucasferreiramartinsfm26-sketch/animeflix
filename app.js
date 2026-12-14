@@ -314,6 +314,29 @@ async function openAdminPanel(){
   await fillAdminAnimeSelect();
   panel.showModal();
 }
+async function loadMyCreatorSubmissions(){
+  const list=document.getElementById('myCreatorSubmissions');
+  if(!list||!currentUser)return;
+  list.textContent='Carregando...';
+  const result=await client.from('creator_submissions').select('work_title,status,created_at').eq('user_id',currentUser.id).order('created_at',{ascending:false});
+  if(result.error){list.textContent='Erro ao carregar: '+result.error.message;return;}
+  if(!result.data||!result.data.length){list.textContent='Você ainda não enviou nenhuma obra.';return;}
+  list.innerHTML=result.data.map(x=>'<p>'+escapeHtml(x.work_title)+' — '+({pending:'Em análise',approved:'Aprovada',rejected:'Não aprovada'}[x.status]||x.status)+'</p>').join('');
+}
+async function submitCreatorWork(event){
+  event.preventDefault();
+  const msg=document.getElementById('creatorFormMessage');
+  if(!currentUser){msg.textContent='Entre na sua conta para enviar uma obra.';return;}
+  const val=id=>document.getElementById(id).value.trim();
+  const work=val('creatorWorkUrl'), portfolio=val('creatorPortfolioUrl');
+  if(!work.startsWith('https://')||(portfolio&&!portfolio.startsWith('https://'))){msg.textContent='Use links HTTPS válidos.';return;}
+  const payload={user_id:currentUser.id,creator_name:val('creatorName'),contact_email:val('creatorEmail'),work_title:val('creatorWorkTitle'),work_description:val('creatorWorkDescription'),portfolio_url:portfolio||null,work_url:work,rights_confirmed:document.getElementById('creatorRightsConfirmed').checked,status:'pending'};
+  if(!payload.rights_confirmed){msg.textContent='Confirme que possui os direitos necessários.';return;}
+  const result=await client.from('creator_submissions').insert(payload);
+  if(result.error){msg.textContent='Não foi possível enviar: '+result.error.message;return;}
+  msg.textContent='Obra enviada para análise. Ela não será publicada automaticamente.';
+  event.target.reset();await loadMyCreatorSubmissions();
+}
 function normalizeAnimeTitle(value){
   return String(value||"").normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").toLocaleLowerCase("en").replace(/[^a-z0-9]/g,"");
 }
@@ -608,6 +631,9 @@ $("#closeLogin").addEventListener("click",()=>loginDialog.close());
 $("#authForm").addEventListener("submit",handleAuth);
 window.animeFlixReady = true;
 $("#logoutButton").addEventListener("click",logout);
+const creatorForm=document.getElementById('creatorSubmissionForm');if(creatorForm)creatorForm.addEventListener('submit',submitCreatorWork);
+const creatorOpen=document.getElementById('openCreatorForm');if(creatorOpen)creatorOpen.addEventListener('click',()=>{if(!currentUser){openAuth();return;}const d=document.getElementById('creatorDialog');if(d&&!d.open)d.showModal();loadMyCreatorSubmissions();});
+const creatorClose=document.getElementById('closeCreatorDialog');if(creatorClose)creatorClose.addEventListener('click',()=>document.getElementById('creatorDialog').close());
 // Mantém a interface sincronizada com a sessão persistida do Supabase.
 client.auth.onAuthStateChange((event,session)=>{
   // Só uma sessão válida ou um logout explícito pode alterar o usuário atual.
