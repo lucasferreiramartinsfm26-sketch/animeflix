@@ -54,3 +54,6 @@
 
 .creator-hero-link{display:inline-block;margin-left:12px;color:#d7ccff;text-decoration:underline;text-underline-offset:4px;font-size:13px;font-weight:600}
 #criadores{scroll-margin-top:100px}
+
+/* Ajuste do painel administrativo em telas pequenas: evita sobreposição dos botões. */
+@media(max-width:430px){.topbar{grid-template-rows:auto auto auto}.topbar .admin-profile{grid-column:1/-1;grid-row:2;justify-self:end}.topbar nav{grid-column:1/-1;grid-row:3}}
