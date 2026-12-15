@@ -337,7 +337,7 @@ async function submitCreatorWork(event){
   const val=id=>document.getElementById(id).value.trim();
   const work=val('creatorWorkUrl'), portfolio=val('creatorPortfolioUrl');
   if(!work.startsWith('https://')||(portfolio&&!portfolio.startsWith('https://'))){msg.textContent='Use links HTTPS válidos.';return;}
-  const payload={user_id:currentUser.id,creator_name:val('creatorName'),contact_email:val('creatorEmail'),work_title:val('creatorWorkTitle'),work_description:val('creatorWorkDescription'),portfolio_url:portfolio||null,work_url:work,rights_confirmed:document.getElementById('creatorRightsConfirmed').checked,status:'pending'};
+  const payload={user_id:currentUser.id,creator_name:val('creatorName'),contact_email:val('creatorEmail'),work_title:val('creatorWorkTitle'),work_description:val('creatorWorkDescription'),portfolio_url:portfolio||null,work_url:work,rights_evidence_url:val('creatorRightsEvidenceUrl')||null,rights_confirmed:document.getElementById('creatorRightsConfirmed').checked,status:'pending'};
   if(!payload.rights_confirmed){msg.textContent='Confirme que possui os direitos necessários.';return;}
   const result=await client.from('creator_submissions').insert(payload);
   if(result.error){msg.textContent='Não foi possível enviar: '+result.error.message;return;}
@@ -347,7 +347,7 @@ async function submitCreatorWork(event){
 async function loadCreatorSubmissionsForAdmin(){
  const list=document.getElementById('creatorAdminList');if(!list)return;
  list.textContent='Carregando inscrições...';
- const result=await client.from('creator_submissions').select('id,creator_name,contact_email,work_title,work_description,work_url,status').order('created_at',{ascending:false}).limit(100);
+ const result=await client.from('creator_submissions').select('id,creator_name,contact_email,work_title,work_description,work_url,rights_evidence_url,status').order('created_at',{ascending:false}).limit(100);
  if(result.error){list.textContent='Erro: '+result.error.message;return;}
  if(!result.data||!result.data.length){list.textContent='Nenhuma obra enviada ainda.';return;}
  list.innerHTML=result.data.map(x=>'<article class="creator-review-card"><strong>'+escapeHtml(x.work_title)+'</strong><p>'+escapeHtml(x.creator_name)+' · '+escapeHtml(x.contact_email)+'</p><p>'+escapeHtml(x.work_description)+'</p><p><a href="'+escapeAttr(x.work_url)+'" target="_blank" rel="noopener noreferrer">Abrir obra ↗</a></p>'+(x.status==='pending'?'<button type="button" data-review="approved" data-id="'+escapeAttr(x.id)+'">Aprovar</button> <button type="button" data-review="rejected" data-id="'+escapeAttr(x.id)+'">Rejeitar</button>':'<small>Status: '+escapeHtml(x.status)+'</small>')+'</article>').join('');
