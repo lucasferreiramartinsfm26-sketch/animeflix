@@ -8,6 +8,7 @@ const demoAnime = [
   {id:"open-sintel",title:"Sintel",genre:"Animação independente · Licença aberta",year:2010,description:"Curta de fantasia da Blender Foundation sobre uma jovem em busca de um pequeno dragão. Licença Creative Commons Atribuição 3.0 (CC BY 3.0).",symbol:"🐉",colors:["#315a42","#8abf69"]},
   {id:"open-tears",title:"Tears of Steel",genre:"Animação independente · Licença aberta",year:2012,description:"Curta de ficção científica da Blender Institute, com atores e efeitos visuais. Licença Creative Commons Atribuição 3.0 (CC BY 3.0).",symbol:"🤖",colors:["#315a42","#8abf69"]},
   {id:"open-elephants",title:"Elephants Dream",genre:"Animação independente · Licença aberta",year:2006,description:"Animação de ficção científica da Blender Foundation, conhecida como o primeiro open movie da iniciativa. Filme sob Creative Commons Atribuição 2.5 (CC BY 2.5); confira as condições específicas dos materiais associados.",symbol:"🐘",colors:["#315a42","#8abf69"]},
+  {id:"open-seder",title:"Seder-Masochism",genre:"Longa-metragem independente",year:2018,description:"Longa-metragem de animação musical de Nina Paley, com cerca de 78 minutos. A criadora dedicou as animações e imagens ao domínio público (CC0), mas informa que as músicas continuam protegidas por direitos próprios.",symbol:"🎞️",colors:["#315a42","#8abf69"]},
   {id:"open-sita",title:"Sita Sings the Blues",genre:"Longa-metragem independente",year:2008,description:"Longa-metragem de animação independente de Nina Paley, com cerca de 82 minutos. Disponibilizado pela criadora sob CC0, com ressalvas específicas para músicas da trilha sonora.",symbol:"🎬",colors:["#315a42","#8abf69"]},
   {id:"demo-1",title:"Crônicas de Aether",genre:"Fantasia",year:2025,description:"Uma jornada por reinos flutuantes onde jovens guardiões descobrem poderes antigos.",symbol:"A",colors:["#47306f","#d66d9d"]},
   {id:"demo-2",title:"Além do Horizonte",genre:"Aventura",year:2024,description:"Uma equipe improvável parte em busca de uma cidade que aparece apenas ao amanhecer.",symbol:"H",colors:["#174d68","#42b7bb"]},
@@ -96,6 +97,13 @@ async function showDetails(id){
     $("#playOpenMovie").addEventListener("click",()=>{
       episodeList.innerHTML='<div class="video-frame"><iframe src="https://www.youtube-nocookie.com/embed/TLkA0arelTem?autoplay=1&rel=0" title="Elephants Dream — Blender Foundation" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>';
     });
+    return;
+  }
+  if(String(id)==="open-seder"){
+    episodeList.innerHTML='<div class="episode-item"><span><strong>Longa-metragem completo · 2018</strong><small>Nina Paley · aproximadamente 78 minutos</small></span><a class="episode-watch" href="https://archive.org/details/sedermasochism/" target="_blank" rel="noopener noreferrer">Assistir na fonte indicada pela criadora ↗</a></div>';
+    rightsBox.innerHTML='<strong>CC0 para as animações e imagens — música com direitos separados</strong><p>Seder-Masochism — Nina Paley. A criadora anunciou a dedicação das animações e imagens ao domínio público por CC0.</p><p><strong>Atenção:</strong> a própria criadora informa que a música permanece sob direitos de seus titulares. Por isso, o AnimeFlix apenas direciona à página indicada pela criadora no Internet Archive; não hospeda, extrai nem redistribui o filme ou a trilha sonora.</p><p>Fonte oficial e declaração de direitos: <a href="https://sedermasochism.com/" target="_blank" rel="noopener noreferrer">site de Nina Paley</a>. <a href="https://archive.org/details/sedermasochism/" target="_blank" rel="noopener noreferrer">Página do filme no Internet Archive</a>.</p>';
+    legalSearch.href="https://archive.org/details/sedermasochism/";
+    legalSearch.textContent="Abrir a página indicada pela criadora ↗";
     return;
   }
   if(String(id)==="open-sita"){
