@@ -5,6 +5,8 @@ const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_K
 
 const demoAnime = [
   {id:"open-bbb",title:"Big Buck Bunny",genre:"Animação independente",year:2008,description:"Curta de animação da Blender Foundation. Obra licenciada em Creative Commons Atribuição 3.0 (CC BY 3.0).",symbol:"🐰",colors:["#315a42","#8abf69"]},
+  {id:"open-sintel",title:"Sintel",genre:"Animação independente · Licença aberta",year:2010,description:"Curta de fantasia da Blender Foundation sobre uma jovem em busca de um pequeno dragão. Licença Creative Commons Atribuição 3.0 (CC BY 3.0).",symbol:"🐉",colors:["#315a42","#8abf69"]},
+  {id:"open-tears",title:"Tears of Steel",genre:"Animação independente · Licença aberta",year:2012,description:"Curta de ficção científica da Blender Institute, com atores e efeitos visuais. Licença Creative Commons Atribuição 3.0 (CC BY 3.0).",symbol:"🤖",colors:["#315a42","#8abf69"]},
   {id:"demo-1",title:"Crônicas de Aether",genre:"Fantasia",year:2025,description:"Uma jornada por reinos flutuantes onde jovens guardiões descobrem poderes antigos.",symbol:"A",colors:["#47306f","#d66d9d"]},
   {id:"demo-2",title:"Além do Horizonte",genre:"Aventura",year:2024,description:"Uma equipe improvável parte em busca de uma cidade que aparece apenas ao amanhecer.",symbol:"H",colors:["#174d68","#42b7bb"]},
   {id:"demo-3",title:"Código Estelar",genre:"Ficção científica",year:2026,description:"Em uma estação distante, uma mensagem misteriosa muda o destino da tripulação.",symbol:"星",colors:["#172d61","#7868d8"]},
@@ -84,13 +86,20 @@ async function showDetails(id){
   let rightsBox=document.getElementById("dialogRights");
   if(!rightsBox){rightsBox=document.createElement("section");rightsBox.id="dialogRights";rightsBox.className="dialog-note";episodeList.after(rightsBox);}
   rightsBox.textContent="Consultando fonte e situação da licença...";
-  if(String(id)==="open-bbb"){
-    episodeList.innerHTML='<div class="episode-item"><span><strong>Filme completo · 2008</strong><small>Blender Foundation · aproximadamente 10 minutos</small></span><button class="episode-watch" type="button" id="playOpenMovie">Assistir</button></div>';
-    rightsBox.innerHTML='<strong>Obra aberta — Creative Commons CC BY 3.0</strong><p>Big Buck Bunny — © copyright 2008, Blender Foundation / www.bigbuckbunny.org.</p><p>Licença: <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a>. Reutilização permitida, inclusive comercial, com atribuição adequada.</p><p>Fonte oficial: <a href="https://peach.blender.org/" target="_blank" rel="noopener noreferrer">Projeto Peach / Blender Foundation</a>. O filme completo mantém os créditos finais originais.</p>';
-    legalSearch.href="https://www.youtube.com/watch?v=YE7VzlLtp-4";
+  const openFilms={
+    "open-bbb":{year:2008,video:"YE7VzlLtp-4",credit:"© copyright 2008, Blender Foundation / www.bigbuckbunny.org",source:"https://peach.blender.org/",sourceName:"Projeto Peach / Blender Foundation",duration:"aproximadamente 10 minutos"},
+    "open-sintel":{year:2010,video:"eRsGyueVLvQ",credit:"© copyright Blender Foundation | durian.blender.org",source:"https://durian.blender.org/sharing/",sourceName:"Projeto Durian / Blender Foundation",duration:"aproximadamente 15 minutos"},
+    "open-tears":{year:2012,video:"R6MlUcmOul8",credit:"(CC) Blender Foundation | mango.blender.org",source:"https://mango.blender.org/about/",sourceName:"Projeto Mango / Blender Institute",duration:"aproximadamente 12 minutos"}
+  };
+  const openFilm=openFilms[String(id)];
+  if(openFilm){
+    const filmTitle=a.title||"Animação independente";
+    episodeList.innerHTML='<div class="episode-item"><span><strong>Filme completo · '+openFilm.year+'</strong><small>Blender Foundation · '+openFilm.duration+'</small></span><button class="episode-watch" type="button" id="playOpenMovie">Assistir</button></div>';
+    rightsBox.innerHTML='<strong>Obra aberta — Creative Commons Atribuição 3.0 (CC BY 3.0)</strong><p>'+escapeHtml(filmTitle)+' — '+escapeHtml(openFilm.credit)+'.</p><p>Licença: <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a>. Permite compartilhamento e adaptação, inclusive comercial, com atribuição adequada, link para a licença e indicação de alterações. Os créditos originais do filme devem ser mantidos.</p><p>Fonte oficial: <a href="'+escapeAttr(openFilm.source)+'" target="_blank" rel="noopener noreferrer">'+escapeHtml(openFilm.sourceName)+'</a>.</p>';
+    legalSearch.href="https://www.youtube.com/watch?v="+openFilm.video;
     legalSearch.textContent="Abrir vídeo oficial da Blender Foundation no YouTube ↗";
     $("#playOpenMovie").addEventListener("click",()=>{
-      episodeList.innerHTML='<div class="video-frame"><iframe src="https://www.youtube-nocookie.com/embed/YE7VzlLtp-4?autoplay=1&rel=0" title="Big Buck Bunny — Blender Foundation" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>';
+      episodeList.innerHTML='<div class="video-frame"><iframe src="https://www.youtube-nocookie.com/embed/'+openFilm.video+'?autoplay=1&rel=0" title="'+escapeAttr(filmTitle)+' — Blender Foundation" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>';
     });
     return;
   }
@@ -144,7 +153,7 @@ async function showDetails(id){
 async function loadCatalog(){
   const {data,error}=await client.from("anime_catalog_public").select("id,title,genres,release_year,status,synopsis,cover_url").order("created_at",{ascending:false});
   if(error){console.warn("Catálogo remoto indisponível; usando catálogo demonstrativo.",error.message);return;}
-  if(data)animeList=[...data.filter(a=>String(a.id)!=="open-bbb"),demoAnime.find(a=>a.id==="open-bbb")];
+  if(data)animeList=[...data.filter(a=>!String(a.id).startsWith("open-")), ...demoAnime.filter(a=>String(a.id).startsWith("open-"))];
   populateGenreFilter();
 }
 function populateGenreFilter(){
