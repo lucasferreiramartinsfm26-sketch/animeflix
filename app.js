@@ -29,14 +29,14 @@ const count=$("#resultCount"), empty=$("#emptyState"), detailsDialog=$("#animeDi
 function render(){
   const term=search.value.trim().toLocaleLowerCase("pt-BR"), genre=filter.value;
   const items=animeList.filter(a=>{
-    const genres=Array.isArray(a.genres)?a.genres.filter(Boolean):[];
+    const genres=Array.isArray(a.genres)?a.genres.filter(Boolean):(a.genre?[a.genre]:[]);
     const matchesGenre=!genre||(genre==="A classificar"?!genres.length:genres.includes(genre));
     return (a.title||"").toLocaleLowerCase("pt-BR").includes(term)&&matchesGenre;
   });
   count.textContent=items.length+" título(s)";
   empty.hidden=items.length>0;
   grid.innerHTML=items.map(a=>{
-    const id=a.id, title=escapeHtml(a.title), genres=Array.isArray(a.genres)?a.genres.filter(Boolean):[], category=escapeHtml(genres.length?genres.join(" · "):"A classificar");
+    const id=a.id, title=escapeHtml(a.title), genres=Array.isArray(a.genres)?a.genres.filter(Boolean):(a.genre?[a.genre]:[]), category=escapeHtml(genres.length?genres.join(" · "):"A classificar");
     const year=a.release_year||a.year||"Anime";
     const description=escapeHtml(a.synopsis||a.description||"Sinopse ainda não cadastrada.");
     const cover=a.cover_url;
@@ -158,8 +158,8 @@ async function loadCatalog(){
 }
 function populateGenreFilter(){
   const selected=filter.value;
-  const genres=[...new Set(animeList.flatMap(a=>Array.isArray(a.genres)?a.genres.filter(Boolean):[]))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
-  const hasUnclassified=animeList.some(a=>!Array.isArray(a.genres)||!a.genres.filter(Boolean).length);
+  const genres=[...new Set(animeList.flatMap(a=>Array.isArray(a.genres)?a.genres.filter(Boolean):(a.genre?[a.genre]:[])))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
+  const hasUnclassified=animeList.some(a=>!(Array.isArray(a.genres)?a.genres.filter(Boolean).length:a.genre));
   filter.innerHTML='<option value="">Todos os gêneros</option>'+
     genres.map(g=>'<option value="'+escapeAttr(g)+'">'+escapeHtml(g)+'</option>').join("")+
     (hasUnclassified?'<option value="A classificar">A classificar</option>':"");
