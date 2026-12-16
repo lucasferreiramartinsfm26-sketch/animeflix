@@ -7,6 +7,7 @@ const demoAnime = [
   {id:"open-bbb",title:"Big Buck Bunny",genre:"Animação independente",year:2008,description:"Curta de animação da Blender Foundation. Obra licenciada em Creative Commons Atribuição 3.0 (CC BY 3.0).",symbol:"🐰",colors:["#315a42","#8abf69"]},
   {id:"open-sintel",title:"Sintel",genre:"Animação independente · Licença aberta",year:2010,description:"Curta de fantasia da Blender Foundation sobre uma jovem em busca de um pequeno dragão. Licença Creative Commons Atribuição 3.0 (CC BY 3.0).",symbol:"🐉",colors:["#315a42","#8abf69"]},
   {id:"open-tears",title:"Tears of Steel",genre:"Animação independente · Licença aberta",year:2012,description:"Curta de ficção científica da Blender Institute, com atores e efeitos visuais. Licença Creative Commons Atribuição 3.0 (CC BY 3.0).",symbol:"🤖",colors:["#315a42","#8abf69"]},
+  {id:"open-sita",title:"Sita Sings the Blues",genre:"Longa-metragem independente",year:2008,description:"Longa-metragem de animação independente de Nina Paley, com cerca de 82 minutos. Disponibilizado pela criadora sob CC0, com ressalvas específicas para músicas da trilha sonora.",symbol:"🎬",colors:["#315a42","#8abf69"]},
   {id:"demo-1",title:"Crônicas de Aether",genre:"Fantasia",year:2025,description:"Uma jornada por reinos flutuantes onde jovens guardiões descobrem poderes antigos.",symbol:"A",colors:["#47306f","#d66d9d"]},
   {id:"demo-2",title:"Além do Horizonte",genre:"Aventura",year:2024,description:"Uma equipe improvável parte em busca de uma cidade que aparece apenas ao amanhecer.",symbol:"H",colors:["#174d68","#42b7bb"]},
   {id:"demo-3",title:"Código Estelar",genre:"Ficção científica",year:2026,description:"Em uma estação distante, uma mensagem misteriosa muda o destino da tripulação.",symbol:"星",colors:["#172d61","#7868d8"]},
@@ -86,6 +87,13 @@ async function showDetails(id){
   let rightsBox=document.getElementById("dialogRights");
   if(!rightsBox){rightsBox=document.createElement("section");rightsBox.id="dialogRights";rightsBox.className="dialog-note";episodeList.after(rightsBox);}
   rightsBox.textContent="Consultando fonte e situação da licença...";
+  if(String(id)==="open-sita"){
+    episodeList.innerHTML='<div class="episode-item"><span><strong>Longa-metragem completo · 2008</strong><small>Nina Paley · aproximadamente 82 minutos</small></span><a class="episode-watch" href="https://www.sitasingstheblues.com/watch.html" target="_blank" rel="noopener noreferrer">Assistir na página oficial ↗</a></div>';
+    rightsBox.innerHTML='<strong>Licença declarada pela criadora — CC0, com ressalvas</strong><p>Sita Sings the Blues — © Nina Paley. A criadora declara ter dedicado a obra ao domínio público (CC0), permitindo copiar, compartilhar, exibir e redistribuir o filme.</p><p><strong>Atenção:</strong> algumas composições musicais incluídas na trilha sonora possuem direitos separados e condições mais restritivas. A criadora explica que essas músicas podem ser ouvidas no contexto do filme original, mas não devem ser extraídas ou distribuídas separadamente. Antes de qualquer hospedagem própria, download ou uso comercial no AnimeFlix, é necessário revisar as condições específicas.</p><p>Fonte de exibição: <a href="https://www.sitasingstheblues.com/watch.html" target="_blank" rel="noopener noreferrer">página oficial para assistir</a>. Licença e ressalvas: <a href="https://www.sitasingstheblues.com/totalcompliance.html" target="_blank" rel="noopener noreferrer">detalhes publicados pela criadora</a>.</p>';
+    legalSearch.href="https://www.sitasingstheblues.com/watch.html";
+    legalSearch.textContent="Assistir Sita Sings the Blues na página oficial ↗";
+    return;
+  }
   const openFilms={
     "open-bbb":{year:2008,video:"YE7VzlLtp-4",credit:"© copyright 2008, Blender Foundation / www.bigbuckbunny.org",source:"https://peach.blender.org/",sourceName:"Projeto Peach / Blender Foundation",duration:"aproximadamente 10 minutos"},
     "open-sintel":{year:2010,video:"eRsGyueVLvQ",credit:"© copyright Blender Foundation | durian.blender.org",source:"https://durian.blender.org/sharing/",sourceName:"Projeto Durian / Blender Foundation",duration:"aproximadamente 15 minutos"},
