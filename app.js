@@ -75,8 +75,9 @@ async function showDetails(id){
     legalSearch.rel="noopener noreferrer";
     episodeList.before(legalSearch);
   }
-  legalSearch.href="https://www.justwatch.com/br";
-  legalSearch.textContent="Buscar onde assistir oficialmente no Brasil ↗";
+  legalSearch.href="https://www.justwatch.com/br/busca?q="+encodeURIComponent(a.title||"anime");
+  legalSearch.textContent="Encontrar onde assistir "+(a.title||"este anime")+" oficialmente no Brasil ↗";
+  legalSearch.setAttribute("aria-label","Buscar "+(a.title||"este anime")+" em serviços oficiais de streaming no Brasil");
   episodeList.textContent="Carregando episódios...";
   detailsDialog.showModal();
   let rightsBox=document.getElementById("dialogRights");
